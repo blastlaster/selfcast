@@ -15,6 +15,10 @@ the same engine: the listener page, chat, call-in and the Hall.
 | Guide | For |
 |---|---|
 | [Setting up your station](docs/setup-guide.md) | Getting a server and running the setup, step by step |
+| [The studio guide](docs/studio-guide.md) | Doing a show, calls, voicemail, chat, the Hall, off air |
+| [Settings reference](docs/settings.md) | Every setting: where it is, its default, what it does |
+| [How it works](docs/how-it-works.md) | The parts, the ports, the data folder, security |
+| [Working on SelfCast Studio](CONTRIBUTING.md) | The code, a test station, the tests, sending changes |
 
 ## Set up a station
 
@@ -99,6 +103,7 @@ selfcast start            run the station on this computer
 | Stock chat emotes | `engine/emotes-stock/` (drawn by `make.mjs`) | added on the first start |
 
 Everything the station knows about itself lives in `data/config.json`.
+Every setting is in [the settings reference](docs/settings.md).
 
 ## Tests
 
