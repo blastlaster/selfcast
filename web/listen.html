@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0b12">
+<title>Listen live</title>
+<link rel="stylesheet" href="/css/listen.css">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/listen.webmanifest">
+</head>
+<body>
+
+<!-- the station's LED sign (news, jokes, notices), when it has something to say -->
+<div class="led" id="ledBanner" hidden></div>
+
+<main class="card" id="card">
+  <header class="head">
+    <span class="light" id="light" aria-hidden="true"></span>
+    <div class="head-text">
+      <div class="state" id="state">Tuning in…</div>
+      <h1 id="stName">Radio</h1>
+    </div>
+    <div class="count" id="count"></div>
+  </header>
+
+  <section class="now" aria-live="polite">
+    <img class="art" id="art" alt="" hidden>
+    <div class="now-text">
+      <div class="now-main" id="nowMain">&nbsp;</div>
+      <div class="now-sub" id="nowSub"></div>
+      <div class="onair" id="onAir"></div>
+      <div class="prog" id="prog" hidden><b><i></i></b><span></span></div>
+    </div>
+  </section>
+
+  <section class="player">
+    <button class="play" id="play" aria-label="Play">
+      <svg id="playIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+    </button>
+    <input class="vol" id="vol" type="range" min="0" max="1" step="0.02" aria-label="Volume">
+    <div class="vote" id="vote" hidden></div>
+  </section>
+
+  <nav class="actions" id="actions">
+    <button id="callBtn" class="act" hidden>📞 Call in</button>
+    <button id="reqBtn" class="act">🎵 Request</button>
+    <button id="vmBtn" class="act" hidden>📼 Voicemail</button>
+    <button id="hallBtn" class="act" hidden title="A pixel room to hang out in while the station plays">🕺 The Hall</button>
+    <button id="codeBtn" class="act act-quiet">I have a code</button>
+  </nav>
+
+  <!-- the call booth -->
+  <section class="booth" id="booth" hidden>
+    <div class="booth-state" id="boothState"></div>
+    <div class="ring" id="ring"><span></span></div>
+    <div class="row">
+      <button id="muteBtn" class="act">Mute</button>
+      <button id="hangBtn" class="act act-bad">Hang up</button>
+    </div>
+  </section>
+
+  <details class="played" id="playedBox" open hidden>
+    <summary>Just played</summary>
+    <ol id="played"></ol>
+  </details>
+
+  <section class="chat" id="chatBox">
+    <div class="pinned" id="pinned" hidden></div>
+    <ol class="log" id="log" aria-live="polite"></ol>
+    <form class="say" id="sayForm">
+      <input id="sayText" maxlength="400" placeholder="Say something…" autocomplete="off">
+      <button class="act">Send</button>
+    </form>
+  </section>
+
+  <!-- off air, the community chat lives on Chattable -->
+  <section class="chat" id="offChat" hidden></section>
+</main>
+
+<!-- one small sheet, reused for every question we ask -->
+<div class="sheet" id="sheet" hidden><div class="sheet-card" id="sheetBody"></div></div>
+
+<audio id="audio" preload="none"></audio>
+
+<script src="/js/rtc-client.js"></script>
+<script src="/js/led-banner.js"></script>
+<script src="/js/listen.js"></script>
+</body>
+</html>

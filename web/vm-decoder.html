@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>decoder</title>
+<!--
+  VOICEMAIL DECODER — the only place a listener's file is ever parsed.
+
+  The studio loads this in a sandboxed frame (no same-origin, scripts only)
+  from a different site than itself (localhost vs 127.0.0.1), so the browser
+  runs it apart from the studio with no access to it, its storage, or the
+  engine's controls. It receives bytes, hands them to the browser's audio
+  decoder, and returns plain numbers. If a file were built to attack a
+  decoder, this frame is all it could reach — and there is nothing here.
+-->
+<script>
+'use strict';
+var RATE = 44100;
+addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (!d.buf || !d.id) return;
+    var ctx;
+    try { ctx = new OfflineAudioContext(1, RATE, RATE); }
+    catch (err) { return parent.postMessage({ id: d.id, ok: false, error: 'no decoder' }, '*'); }
+    ctx.decodeAudioData(d.buf).then(function (ab) {
+        // Mono, at the station's rate, cut a little past the limit.
+        var max = Math.round(((d.maxSeconds || 300) + 2) * ab.sampleRate);
+        var n = Math.min(ab.length, max);
+        var out = new Float32Array(n);
+        for (var c = 0; c < ab.numberOfChannels; c++) {
+            var ch = ab.getChannelData(c);
+            for (var i = 0; i < n; i++) out[i] += ch[i] / ab.numberOfChannels;
+        }
+        parent.postMessage({ id: d.id, ok: true, pcm: out, rate: ab.sampleRate, seconds: ab.duration }, '*', [out.buffer]);
+    }, function (err) {
+        parent.postMessage({ id: d.id, ok: false, error: String((err && err.message) || err || 'undecodable') }, '*');
+    });
+});
+parent.postMessage({ ready: true }, '*');
+</script>

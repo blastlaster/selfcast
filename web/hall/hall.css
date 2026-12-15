@@ -1,0 +1,325 @@
+/* The Hall: a pixel room, a bar to talk and dance, and the look picker. */
+.el-hall .body.flush { display: flex; flex-direction: column; }
+.hall { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.hall-stage { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; background: #0d0a16; overflow: hidden; cursor: pointer; }
+.hall-stage canvas { display: block; image-rendering: pixelated; }
+.hall-msg { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); max-width: 80%; padding: 8px 14px; text-align: center;
+    background: rgba(0, 0, 0, 0.78); color: #fff; border: 2px solid #fff; font: bold 14px "Courier New", monospace; cursor: pointer; }
+.hall-log { position: absolute; display: flex; flex-direction: column; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.18); cursor: auto;
+    font: 12px "Courier New", monospace; color: #eee; }
+/* Where it sits: hall.js picks (⇄ in its header) and sizes it (– +). */
+.hall-log.docked { top: 0; bottom: 0; background: rgba(0, 0, 0, 0.35); }
+.hall-log.docked.at-right { right: 0; border-width: 0 0 0 1px; }
+.hall-log.docked.at-left { left: 0; border-width: 0 1px 0 0; }
+.hall-log.floating { bottom: 6px; }
+.hall-log.floating.at-left { left: 6px; }
+.hall-log.floating.at-right { right: 6px; }
+.hall-log[hidden] { display: none; }
+.hall-log-top { flex: none; display: flex; align-items: center; gap: 3px; margin: 0; padding: 3px 5px 3px 7px; font-size: 11px; color: #bbb;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.hall-log-top label { flex: 1; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.hall-log-top input { margin: 0; }
+.hall-log-top button { min-width: 22px; padding: 0 5px; font: bold 12px "Courier New", monospace; line-height: 18px; color: #eee; cursor: pointer;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 4px; }
+.hall-log-top button:hover { border-color: #fff; }
+.hall-lines { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; scrollbar-width: thin; }
+.hall-lines li { padding: 1px 7px; overflow-wrap: anywhere; }
+.hall-lines li.game { color: #ffd34a; }
+.hl-aura.hl-locked { opacity: 0.55; cursor: help; }
+.hall-lines li.announce { color: #ffd34a; font-weight: bold; }
+.hall-lines .hl-when { display: none; margin-right: 5px; font-size: 0.8em; color: rgba(255, 255, 255, 0.5); white-space: nowrap; }
+.hall-log.times .hl-when { display: inline; }
+.hall-log-top label.hl-times { flex: none; }
+.hall-lines a { color: #7fd8ff; text-decoration: underline; overflow-wrap: anywhere; cursor: pointer; }
+.hall-log.no-games li.game { display: none; }
+.hall-pop { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; cursor: auto;
+    background: rgba(10, 8, 18, 0.92); border: 2px solid #fff; color: #fff; font: 12px "Courier New", monospace; }
+.hall-pop .btn { padding: 3px 8px; font-size: 12px; }
+.hall-rps { position: absolute; z-index: 3; left: 50%; top: 8px; transform: translateX(-50%); padding: 8px 12px; text-align: center; cursor: auto;
+    background: rgba(10, 8, 18, 0.92); border: 2px solid #ffd34a; color: #fff; font: bold 13px "Courier New", monospace; }
+.hall-rps p { margin: 0 0 6px; }
+.hall-rps div { display: flex; gap: 6px; justify-content: center; }
+.hall-rps .hand { font-size: 26px; padding: 2px 10px; }
+.hall-duel { position: absolute; z-index: 4; left: 50%; top: 8px; transform: translateX(-50%); width: max-content; max-width: min(360px, calc(100% - 16px)); padding: 6px 12px; text-align: center; cursor: auto;
+    background: rgba(10, 8, 18, 0.92); border: 2px solid #ff4f6a; color: #fff; font: bold 13px "Courier New", monospace; }
+.hall-duel p { margin: 0 0 4px; }
+.hall-duel div { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.hall-duel .hd-help { font-weight: normal; font-size: 11px; opacity: 0.8; }
+.hall-duel .hd-warn { color: #ffd34a; }
+@media (max-width: 520px) {
+    .hall-duel { top: 4px; padding: 3px 8px; font-size: 11px; }
+    .hall-duel p { margin: 0 0 2px; }
+    .hall-duel .hd-help { font-size: 10px; }
+    .hall-duel div { margin-top: 2px; }
+}
+/* A phone's duel buttons: big, round, just above the bar. */
+.hall-dpad { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--bar-h, 44px) + 10px); display: flex; justify-content: center; gap: 18px; pointer-events: none;
+    touch-action: none; -webkit-user-select: none; user-select: none; }
+.hall-dpad[hidden] { display: none; }
+.hall-dpad button { pointer-events: auto; width: 68px; height: 68px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: rgba(20, 14, 34, 0.72); color: #fff; border: 2px solid rgba(255, 255, 255, 0.75); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); padding: 0; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: transform 0.08s; }
+.hall-dpad button span { font-size: 28px; line-height: 1; }
+.hall-dpad button small { font: bold 10px system-ui, sans-serif; opacity: 0.85; }
+.hall-dpad button.hit { transform: scale(0.88); background: rgba(255, 47, 110, 0.85); }
+.hall-dpad.wait button { opacity: 0.45; }
+.hall-duel kbd { font: inherit; padding: 0 3px; border: 1px solid #fff6; border-radius: 3px; }
+.hall-db { position: absolute; z-index: 3; left: 50%; bottom: 8px; transform: translateX(-50%); max-width: calc(100% - 16px); padding: 6px 12px; text-align: center; cursor: auto;
+    background: rgba(10, 8, 18, 0.9); border: 2px solid #ffffff; color: #fff; font: bold 13px "Courier New", monospace; }
+.hall-db p { margin: 0 0 4px; }
+.hall-db p:last-child { margin: 0; }
+.hall-db div { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.hall-db .hg-dim { font-weight: normal; opacity: 0.75; }
+/* The kart race's bar (web/hall/hall.js paintKart): over the race, just the buttons. */
+.hall-kart.hk-race { background: none; border: 0; box-shadow: none; padding: 0; }
+.hall-kart .hk-pad { gap: 16px; }
+.hall-kart .hk-tracks { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 520px; }
+.hall-kart .hk-tracks .btn { padding: 2px 7px; font-size: 12px; }
+.hall-kart .btn.on { background: var(--sk-btn-active, #ff2f6e); color: var(--sk-btn-active-text, #fff); }
+.hall-kart.hk-race p { text-shadow: 0 1px 2px #000; }
+.hall-racing .hall-log { opacity: 0.45; transition: opacity 0.2s; }
+.hall-hockey { touch-action: none; }
+.hall-hockey .hall-log { opacity: 0.45; }
+.hall-hk.hk-race { top: 6px; bottom: auto; right: 6px; left: auto; transform: none; }
+.hall-kkeys { position: absolute; z-index: 6; top: 6px; right: 6px; width: min(340px, calc(100% - 12px)); max-height: calc(100% - 12px); overflow-y: auto;
+    padding: 8px 10px 10px; background: rgba(10, 8, 18, 0.95); border: 2px solid #fff; color: #fff; font: 13px system-ui, sans-serif; cursor: auto; box-sizing: border-box; }
+.hall-kkeys[hidden] { display: none; }
+/* 🎮 Games (web/hall/hall.js paintGm): every game, favourites first in the look's accent colour. */
+.hall-gm { position: absolute; z-index: 7; top: 6px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 12px)); max-height: calc(100% - 12px); overflow-y: auto;
+    padding: 8px 10px 10px; background: rgba(10, 8, 18, 0.96); border: 2px solid #fff; color: #fff; font: 13px system-ui, sans-serif; cursor: auto; box-sizing: border-box; }
+.hall-gm[hidden] { display: none; }
+.hall-gm .gm-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.hall-gm h3 { margin: 0; font-size: 15px; }
+.hall-gm .gm-head { margin: 8px 0 3px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.7; }
+.hall-gm .gm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 6px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.12); margin-bottom: 4px; }
+.hall-gm .gm-row.fav { border-color: var(--sk-btn-active, #ff2f6e); background: color-mix(in srgb, var(--sk-btn-active, #ff2f6e) 18%, transparent); }
+.hall-gm .gm-row.fav .gm-name { color: var(--sk-btn-active, #ff2f6e); font-weight: bold; }
+.hall-gm .gm-star { background: none; border: 0; color: #ffd34a; font-size: 18px; cursor: pointer; padding: 0 2px; line-height: 1; }
+.hall-gm .gm-name { min-width: 150px; font-weight: 600; }
+.hall-gm .gm-act { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; flex: 1; }
+.hall-gm .gm-sub { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; width: 100%; }
+.hall-gm .gm-race { display: inline-flex; gap: 3px; align-items: center; margin-right: 6px; }
+.hall-gm select { background: rgba(0, 0, 0, 0.4); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 5px; padding: 2px 4px; font: inherit; }
+.hall-gm .btn { padding: 3px 9px; }
+.hall-gm .hp-note { opacity: 0.7; font-size: 12px; }
+.hall-kkeys .btn { padding: 3px 9px; }
+.hall-kkeys h3 { margin: 0 0 6px; font-size: 14px; }
+.hall-kkeys table { border-collapse: collapse; margin-bottom: 6px; }
+.hall-kkeys td { padding: 2px 6px 2px 0; }
+.hall-kkeys td .btn { min-width: 72px; }
+.hall-kkeys .btn.on { background: var(--sk-btn-active, #ff2f6e); color: var(--sk-btn-active-text, #fff); }
+.hall-kkeys p { margin: 4px 0 8px; font-size: 12px; }
+.hall-kkeys .row { display: flex; gap: 6px; justify-content: flex-end; }
+.hall-racing .hall-log:hover, .hall-racing .hall-log:focus-within { opacity: 1; }
+.hall-kart .hk-pad .btn { min-width: 64px; min-height: 52px; font-size: 22px; touch-action: none; user-select: none; }
+.hall-bar { flex: none; display: flex; gap: 4px; align-items: center; padding: 5px 6px; background: var(--sk-card-bg, #1e1a2c); flex-wrap: wrap; }
+.hall-bar input { flex: 1; min-width: 120px; }
+.hall-bar .btn { padding: 3px 8px; }
+/* The actions: along the bottom (in the bar), or a panel beside the room, between it and the chat. */
+.hall-acts { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.hall-acts.side { position: absolute; top: 6px; z-index: 3; display: grid; grid-template-columns: repeat(2, 38px); gap: 3px; align-content: start;
+    max-height: calc(100% - 12px); overflow-y: auto; padding: 4px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; cursor: auto; }
+.hall-acts .btn { position: relative; }
+.hall-acts.side .btn { padding: 4px 0; font-size: 16px; line-height: 1.2; }
+.hall-acts .btn.on { background: var(--sk-btn-active, #ff2f6e); border-color: #fff; }
+.hall-acts .btn[hidden], .hall-acts.no-side [data-place] { display: none; }
+.hall-acts kbd { position: absolute; right: 1px; bottom: 0; font: bold 9px/1 system-ui, sans-serif; padding: 1px 2px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); color: #fff; pointer-events: none; }
+.hall-acts:not(.side):not(.editing) kbd { display: none; }
+.hall-acts.editing .btn[data-act] { outline: 1px dashed rgba(255, 255, 255, 0.5); }
+.hall-acts .ha-help { grid-column: 1 / -1; flex-basis: 100%; font-size: 11px; color: #ddd; padding: 2px; }
+.hall-acts .ha-help .btn { font-size: 11px; padding: 1px 6px; }
+/* 🔥 and 🎊 waiting: a dark sweep that shrinks, and the seconds left. */
+.hall-acts .btn.cool { opacity: 0.85; cursor: default; overflow: hidden; }
+.hall-acts .btn.cool::before { content: ''; position: absolute; inset: 0; background: conic-gradient(rgba(0, 0, 0, 0.72) calc(var(--cool, 0) * 360deg), transparent 0); pointer-events: none; }
+.hall-acts .btn.cool::after { content: attr(data-left); position: absolute; inset: 0; display: grid; place-items: center; font: bold 12px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000; pointer-events: none; }
+.he-pic img { width: 26px; height: 26px; object-fit: contain; display: block; }
+.he-held { height: 1.5em; max-width: 3em; object-fit: contain; vertical-align: middle; }
+.hall-emoji .he-any { grid-column: 1 / -1; display: flex; gap: 4px; margin: 0 0 2px; }
+.hall-emoji .he-any input { flex: 1; min-width: 0; font: 16px system-ui, sans-serif; padding: 2px 6px; }
+.hall-emoji .he-sub { grid-column: 1 / -1; font-size: 11px; opacity: 0.75; margin: 4px 0 1px; }
+.hall-emoji .he-sub span { opacity: 0.7; }
+/* The Look card in sections, each with a line: Look, Glow, You, Options. */
+.hl-sec { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sk-dim, #a69cbc); }
+.hl-sec:first-child { margin-top: 0; }
+.hl-sec::after { content: ''; flex: 1; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+.hl-none { font-size: 11px; line-height: 1; color: #fff; background: #2a2438; }
+.hl-auras { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 3px; }
+.hl-aura { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 2px; font-size: 16px; line-height: 1.1; }
+.hl-aura small { font-size: 9px; opacity: 0.85; white-space: nowrap; }
+.hall-look .hl-aura.on { background: var(--sk-btn-active, #ff2f6e); color: var(--sk-btn-active-text, #fff); }
+.hl-auras .hl-none { width: auto; height: auto; min-height: 36px; }
+.hl-note { flex-basis: 100%; font-size: 10px; opacity: 0.65; }
+.hl-auto { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.hall-look { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); z-index: 5; }
+.hl-card { display: grid; grid-template-columns: auto 1fr; gap: 12px 16px; padding: 14px; max-width: min(620px, 94%); max-height: 92%; overflow: auto;
+    background: var(--sk-panel-bg, #1a1626); color: var(--sk-panel-text, #eee8f6); border: var(--sk-panel-border, 1px solid #3a3450); border-radius: var(--sk-radius, 10px); }
+.hl-prev { width: 120px; height: 130px; image-rendering: pixelated; background: #1a1424; border: 2px solid #000; }
+.hl-row { display: grid; grid-template-columns: 84px 1fr; gap: 6px; align-items: center; margin-bottom: 6px; }
+.hl-row > span { font-size: 0.85em; color: var(--sk-dim, #a69cbc); }
+.hl-row > div { display: flex; flex-wrap: wrap; gap: 3px; }
+.hl-sw { width: 20px; height: 20px; padding: 0; border: 2px solid rgba(0, 0, 0, 0.6); cursor: pointer; }
+.hl-sw.on { outline: 2px solid #fff; outline-offset: 1px; }
+.hl-nc { font-size: 11px; line-height: 1; color: #fff; }
+.hl-name { display: flex; gap: 4px; }
+.hl-name input { flex: 1; min-width: 0; max-width: 220px; padding: 3px 6px; font: inherit; background: rgba(0, 0, 0, 0.35); color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; }
+.hl-name .btn { padding: 2px 10px; }
+.hl-nm { padding: 1px 7px; font-size: 0.85em; }
+.hall-look .hl-nm.on { background: var(--sk-btn-active, #ff2f6e); color: var(--sk-btn-active-text, #fff); }
+.hl-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
+.hall-tv { position: absolute; pointer-events: none; background: #000; }
+.hall-tv iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+/* On a web page (the station's listener page): the Hall over everything, with its own buttons. */
+.hall-page { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: #0d0a16; color: #eee8f6; font: 14px system-ui, sans-serif; }
+.hall-page-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: linear-gradient(90deg, #ff2f6e, #7b3cff 55%, #00c2ff); color: #fff; font-weight: bold; }
+.hall-page-top .hp-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hall-page-top button { flex: none; white-space: nowrap; background: rgba(0, 0, 0, 0.3); color: #fff; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
+.hall-page-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hall-page .hall-bar { padding-bottom: max(5px, env(safe-area-inset-bottom)); }      /* clear of a phone's home bar */
+.hall-page .btn { background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; font: inherit; cursor: pointer; }
+.hall-page .btn:hover { border-color: #00e0ff; }
+.hall-page .btn.go, .hall-page .btn-primary { background: #ff2f6e; border-color: #ff2f6e; }
+.hall-page .hall-bar input { background: rgba(0, 0, 0, 0.35); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; padding: 5px 8px; font: inherit; }
+/* Phones: no blue flash or text selection when tapping the room or its buttons. */
+.hall, .hall * { -webkit-tap-highlight-color: transparent; }
+.hall-stage { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.hall-page-top .hall-vol { width: 110px; min-width: 0; flex: 0 1 110px; accent-color: #fff; }
+.hall-page-top .hall-vol[hidden] { display: none; }
+/* Phones: icons only in the top bar, tighter, and a shorter volume slider. */
+@media (max-width: 560px) {
+    .hall-page-top { gap: 5px; padding: 5px 6px; }
+    .hall-page-top .hn { display: none; }
+    .hall-page-top button { padding: 3px 7px; }
+    .hall-page-top .hall-vol { flex-basis: 70px; width: 70px; }
+    .hall-bar { gap: 3px; padding: 4px; }
+    .hall-bar .btn { padding: 2px 5px; }
+}
+/* The chat under the room, when the room is wide and the screen tall (a phone held upright). */
+.hall-log.below { left: 0; right: 0; bottom: 0; border-width: 1px 0 0; background: rgba(0, 0, 0, 0.35); }
+.hall-page-top button[hidden] { display: none; }
+/* Board games: the tables, and the board of the one you're at or watching. */
+.hall-games { position: absolute; z-index: 6; top: 6px; right: 6px; width: min(400px, calc(100% - 12px)); max-height: calc(100% - 60px); overflow-y: auto;
+    padding: 8px 10px 10px; background: rgba(10, 8, 18, 0.95); border: 2px solid #fff; color: #fff; font: 13px system-ui, sans-serif; cursor: auto; box-sizing: border-box; }
+.hall-games[hidden] { display: none; }
+.hall-games .btn { padding: 3px 9px; }
+.hg-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hg-head b { flex: 1; }
+.hg-new { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 8px; }
+.hg-new span { display: inline-flex; align-items: center; gap: 4px; }
+.hg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.hg-list li { padding: 6px 8px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; display: flex; flex-direction: column; gap: 4px; }
+.hg-dim { opacity: 0.7; font-size: 0.9em; }
+.hg-seats { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.hg-p { display: inline-flex; align-items: center; gap: 5px; padding: 1px 6px; border-radius: 10px; }
+.hg-p i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.6); }
+.hg-p.turn { background: rgba(255, 211, 74, 0.25); outline: 1px solid #ffd34a; }
+.hg-p.won { background: rgba(126, 227, 107, 0.3); }
+.hg-p.out { opacity: 0.4; text-decoration: line-through; }
+.hg-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.hg-status { margin: 6px 0; }
+.hg-ttt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(240px, 100%); margin: 0 auto; }
+.hg-ttt button { aspect-ratio: 1; font: bold 34px system-ui, sans-serif; background: #1b1726; border: 2px solid #3d3552; border-radius: 6px; cursor: pointer; padding: 0; }
+.hg-ttt button:disabled { cursor: default; }
+.hg-ttt button.last { border-color: #ffd34a; }
+.hg-ck { display: grid; grid-template-columns: repeat(8, 1fr); width: min(320px, 100%); margin: 0 auto; border: 2px solid #3d3552; }
+.hg-ck > div { aspect-ratio: 1; display: grid; place-items: center; cursor: pointer; }
+.hg-ck .l { background: #e8d9b8; }
+.hg-ck .d { background: #7a5a3c; }
+.hg-ck .last { box-shadow: inset 0 0 0 2px rgba(255, 211, 74, 0.8); }
+.hg-ck .sel { box-shadow: inset 0 0 0 3px #00e0ff; }
+.hg-ck i { width: 76%; height: 76%; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35); }
+.hg-ck i.rd { background: #e0303a; border: 2px solid #ff8a90; }
+.hg-ck i.bk { background: #26222e; border: 2px solid #8a84a0; }
+.hg-ck i.k::after { content: '♛'; color: #ffd34a; font-size: 18px; line-height: 1; }
+.hg-cc { display: block; width: min(340px, 100%); margin: 0 auto; }
+.hg-cc circle { cursor: pointer; }
+.hg-cc circle.last { stroke: #ffd34a; stroke-width: 2.2; }
+.hall-pop .hp-afk { display: block; opacity: 0.8; }
+.hall-pop .hp-note { display: block; font-size: 0.85em; opacity: 0.75; margin-top: 4px; }
+.he-glow { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); box-shadow: 0 0 8px rgba(255, 255, 255, 0.35); }
+.he-glow.on { border-color: #fff; box-shadow: 0 0 12px #fff; }
+.hl-safe { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; cursor: pointer; }
+.hl-safe small { opacity: 0.7; }
+.hall-page-top button.on { background: rgba(255, 255, 255, 0.85); color: #2a0b4d; }
+.hall-page-top button:disabled { opacity: 0.6; cursor: default; }
+/* The request picker, in a panel inside the room on the website: the page's own
+   request styles (and look) inside, on the look's panel colours. */
+.hall-req { position: absolute; z-index: 8; top: 48px; right: 10px; width: min(440px, calc(100% - 20px)); max-height: calc(100% - 110px); overflow: auto;
+    box-sizing: border-box; padding: 8px 10px 10px; background: var(--sk-panel-bg, #1a0733); color: var(--sk-panel-text, #fff);
+    border: var(--sk-panel-border, 2px solid var(--accent-1, #ff2fa8)); border-radius: var(--sk-radius, 12px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+.hall-req-top { display: flex; align-items: center; margin-bottom: 6px; }
+.hall-req-top b { flex: 1; color: var(--sk-accent, inherit); }
+.hall-req-top button { background: none; border: 0; color: inherit; font-size: 16px; cursor: pointer; }
+/* The page's call booth, brought into the room while a call is on. */
+.hall-page #booth:not([hidden]) { position: absolute; z-index: 8; top: 48px; left: 10px; width: min(340px, calc(100% - 20px)); padding: 10px 12px;
+    background: #1a1626; color: #eee8f6; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+.hall-page, .hall-page * { -webkit-tap-highlight-color: transparent; }
+/* The emoji picker, over the bottom of the room. */
+.hall-emoji { position: absolute; left: 6px; right: 6px; bottom: calc(var(--bar-h, 44px) + 6px); z-index: 6; display: flex; flex-direction: column;
+    max-height: min(55%, calc(100% - var(--bar-h, 44px) - 12px));
+    background: var(--sk-panel-bg, #1a1626); color: var(--sk-panel-text, #eee8f6); border: 2px solid #fff; }
+.hall-emoji[hidden] { display: none; }
+.he-tabs { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
+.he-tabs .btn { padding: 2px 8px; font-size: 12px; }
+.hall-emoji .he-tabs .btn.on { background: var(--sk-btn-active, #ff2f6e); color: #fff; }
+.he-hint { flex: 1; font-size: 11px; opacity: 0.7; }
+.he-tabs .he-x { margin-left: auto; }
+@media (max-width: 560px) { .he-hint { display: none; } }
+.he-grid { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 2px; padding: 6px; }
+.he-e { font-size: 22px; line-height: 1; padding: 6px 0; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.he-e:hover, .he-e.on { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.35); }
+
+/* Hot potato: the pass button while you hold the lit bomb */
+.hall-bomb-btn { position: absolute; z-index: 6; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 8px 18px !important; font-size: 17px !important; font-weight: bold;
+    background: #d81e2e !important; border-color: #ff8a8a !important; color: #fff !important; border-radius: 22px !important; box-shadow: 0 0 18px rgba(255, 40, 40, 0.75); animation: hall-bomb 0.5s infinite alternate; }
+.hall-bomb-btn[hidden] { display: none; }
+.hall-bomb-btn kbd { font-size: 11px; opacity: 0.8; margin-left: 4px; }
+@keyframes hall-bomb { to { box-shadow: 0 0 4px rgba(255, 40, 40, 0.3); } }
+/* Points and what they unlock (🎨 Look) */
+.hl-pts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.hl-pts b { font-size: 16px; }
+.hl-pts .hl-how { flex-basis: 100%; opacity: 0.6; }
+.hl-nm.hl-locked { opacity: 0.55; cursor: help; }
+.hl-nm.hl-locked small { opacity: 0.85; }
+@media (max-width: 760px) {
+    .hall-page-body { position: relative; }
+}
+
+/* Watching the video channel from a seat (hall.js watch): one compact line just above the video (placeWatch). */
+.hall-watch { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; white-space: nowrap;
+  max-width: calc(100% - 12px); padding: 3px 5px; border-radius: 8px; background: rgba(10, 8, 18, 0.82); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; z-index: 5;
+  font: bold 12px "Courier New", monospace; cursor: default; }
+.hall-watch[hidden] { display: none; }
+.hall-watch .btn { min-width: 0; padding: 1px 6px; line-height: 1.5; font-size: 12px; }
+.hall-watch .btn.on { background: #ffd34a; color: #1a1206; border-color: #ffd34a; }
+.hall-watch .hw-t { padding: 0 4px 0 2px; }
+.hall-watch.tucked > .btn, .hall-watch.tucked .hw-n { display: none; }
+.hall-watch.tucked { cursor: pointer; padding: 3px 6px; opacity: 0.8; }
+.hall-watch.tucked .hw-t { padding: 0; }
+
+/* the video channel requests (hall.js openTvReq): the search panel, and 📥 on the screen's corner. */
+.hall-tvreq { position: absolute; right: 10px; top: 10px; width: min(360px, calc(100% - 20px)); max-height: calc(100% - 20px); display: flex; flex-direction: column; gap: 6px;
+  padding: 8px; border-radius: 10px; background: rgba(10, 8, 18, 0.94); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; z-index: 6; cursor: default;
+  font: 13px system-ui, sans-serif; overflow: hidden; }
+.hall-tvreq[hidden] { display: none; }
+.hall-tvreq .htr-top { display: flex; align-items: baseline; gap: 8px; }
+.hall-tvreq .htr-top small { color: #b8b0c8; flex: 1; }
+.hall-tvreq .htr-q { display: flex; gap: 6px; }
+.hall-tvreq .htr-q input { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.2); background: #1a1626; color: #fff; font: inherit; }
+.hall-tvreq .htr-now { font-size: 12.5px; }
+.hall-tvreq .htr-wait { margin: 0; padding-left: 20px; font-size: 12px; max-height: 90px; overflow: auto; }
+.hall-tvreq small { color: #b8b0c8; }
+.hall-tvreq .htr-note { margin: 0; color: #c8c0d8; font-size: 12.5px; }
+.hall-tvreq .htr-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.hall-tvreq .htr-item { display: flex; gap: 8px; align-items: center; text-align: left; padding: 4px; border-radius: 6px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.04); color: #fff; cursor: pointer; font: inherit; }
+.hall-tvreq .htr-item:hover:not(:disabled) { border-color: #ff3d6e; }
+.hall-tvreq .htr-item:disabled { opacity: 0.45; cursor: not-allowed; }
+.hall-tvreq .htr-item img { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; flex: none; background: #000; }
+.hall-tvreq .htr-item span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hall-tvreq .htr-item b { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hall-tvreq-chip { position: absolute; z-index: 5; padding: 2px 6px; font-size: 14px; }
+.hall-tvreq-chip[hidden] { display: none; }
+.hall-acts [data-act].dim { opacity: 0.45; }
+/* the video channel's picture out of sight (the intro, a full-screen game): still playing, just not seen. */
+.hall-tv.tv-off { opacity: 0 !important; pointer-events: none; }

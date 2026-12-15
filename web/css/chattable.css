@@ -1,0 +1,291 @@
+/* ============================================================
+   Custom chattable.css (for a Chattable room)
+   ------------------------------------------------------------
+   Sent to chattable's iframe via chattable.initialize({ stylesheet }).
+   Applied inside iframe.chat's iframe, not the parent page.
+   Layout: username line (time at its right) → message body indented
+   on the next line.
+   ============================================================ */
+
+/* ---------- Base / background / typography ---------- */
+body {
+    background: #0f0523 !important;
+    color: #f5f5ff !important;
+    font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+#background {
+    background: #0f0523 !important;
+    padding: 4px 6px !important;
+}
+
+/* ---------- Top banner: keep visible but slim ---------- */
+#top_banner {
+    background: linear-gradient(135deg, #ff2fa8, #00e0ff) !important;
+    height: 22px !important;
+    font-size: 12px !important;
+}
+
+/* ---------- Each message: block layout ---------- */
+.msgWrapper {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.allMessages {
+    display: block !important;
+    margin: 6px 4px !important;
+    padding: 6px 10px 8px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-radius: 10px !important;
+    border-left: 3px solid #ff2fa8 !important;
+    color: #f5f5ff !important;
+    max-width: none !important;
+    width: auto !important;
+}
+
+/* Messages you sent get a cyan accent */
+.allMessages.sent {
+    border-left-color: #00e0ff !important;
+    background: rgba(0, 224, 255, 0.08) !important;
+}
+.allMessages.received {
+    border-left-color: #ff2fa8 !important;
+}
+
+/* Private messages stand out */
+.allMessages.pm {
+    background: rgba(255, 220, 40, 0.10) !important;
+    border-left-color: #ffdc28 !important;
+}
+
+/* ---------- LINE 1: username / sender info ---------- */
+.senderInfo {
+    display: block !important;
+    font-weight: bold !important;
+    font-size: 0.92rem !important;
+    color: #ffa1e0 !important;
+    text-shadow: 0 0 4px rgba(255, 47, 168, 0.4) !important;
+    margin: 0 0 3px !important;
+    padding: 0 !important;
+    line-height: 1.2 !important;
+    word-wrap: break-word !important;
+}
+
+.sent .senderInfo {
+    color: #7dfff2 !important;
+    text-shadow: 0 0 4px rgba(0, 224, 255, 0.5) !important;
+}
+
+/* Owner / mod / beta badges beside username */
+.owner, .mod, .beta {
+    display: inline-block !important;
+    font-size: 0.7rem !important;
+    padding: 1px 6px !important;
+    border-radius: 4px !important;
+    margin-left: 5px !important;
+    vertical-align: middle !important;
+    font-weight: bold !important;
+    text-shadow: none !important;
+}
+.owner {
+    background: #f3ff52 !important;
+    color: #1a0733 !important;
+}
+.mod {
+    background: #7dfff2 !important;
+    color: #1a0733 !important;
+}
+.beta {
+    background: #b76dff !important;
+    color: #fff !important;
+}
+
+/* ---------- LINE 2: message body (indented) ---------- */
+.msgBody {
+    display: block !important;
+    margin: 0 0 0 18px !important;
+    padding: 0 !important;
+    color: #f5f5ff !important;
+    line-height: 1.45 !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    font-size: 0.95rem !important;
+}
+
+/* Links inside message body */
+.msgBody a {
+    color: #7dfff2 !important;
+    text-decoration: underline !important;
+}
+.msgBody a:hover {
+    color: #ffdc28 !important;
+}
+
+/* Blockquotes / greentext */
+.reply, .msgBody blockquote {
+    display: block !important;
+    margin: 4px 0 4px 6px !important;
+    padding: 3px 8px !important;
+    border-left: 3px solid #a8ffa5 !important;
+    color: #a8ffa5 !important;
+    background: rgba(168, 255, 165, 0.06) !important;
+    font-size: 0.9rem !important;
+}
+
+/* Highlight — someone @'d you */
+.highlight {
+    background: rgba(255, 220, 40, 0.30) !important;
+    color: #fff !important;
+    padding: 0 3px !important;
+    border-radius: 3px !important;
+}
+
+/* Emojis in messages */
+.emoji {
+    height: 1.3em !important;
+    vertical-align: middle !important;
+    margin: 0 1px !important;
+}
+.allMessages.containsOnlyEmojis .emoji {
+    height: 2.2em !important;
+    margin: 0 3px !important;
+}
+
+/* ---------- Timestamp: always shown, out of the way ----------
+   Chattable keeps each message's time in a time="" attribute and only
+   shows it on hover (there is no #timestamp element). This prints it
+   small and dim at the right end of the name line, so it costs no extra
+   line; long names wrap beside it. */
+.allMessages[time]::before {
+    content: attr(time) !important;
+    float: right !important;
+    margin: 2px 0 0 10px !important;
+    font-size: 0.68rem !important;
+    line-height: 1.2 !important;
+    color: rgba(245, 245, 255, 0.42) !important;
+    font-variant-numeric: tabular-nums !important;
+    white-space: nowrap !important;
+    pointer-events: none !important;
+}
+.allMessages.sent[time]::before {
+    color: rgba(125, 255, 242, 0.5) !important;
+}
+
+/* ---------- Input area ---------- */
+#input {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #fff !important;
+    border: 1px solid rgba(255, 47, 168, 0.4) !important;
+    border-radius: 12px !important;
+    padding: 8px 12px !important;
+    font-size: 0.95rem !important;
+    caret-color: #ff2fa8 !important;
+    font-family: inherit !important;
+}
+#input:focus {
+    border-color: #00e0ff !important;
+    box-shadow: 0 0 8px rgba(0, 224, 255, 0.4) !important;
+    outline: none !important;
+}
+#input:empty::before {
+    color: rgba(255, 255, 255, 0.45) !important;
+    content: "Say something…" !important;
+}
+
+/* ---------- Settings & emoji tray icons ---------- */
+#settings, #emojiTrayToggle {
+    filter: brightness(1.5) drop-shadow(0 0 3px rgba(255, 255, 255, 0.6)) !important;
+    opacity: 0.9 !important;
+}
+#settings:hover, #emojiTrayToggle:hover {
+    opacity: 1 !important;
+    filter: brightness(1.7) drop-shadow(0 0 6px #ff2fa8) !important;
+}
+
+#emojiTray {
+    background: rgba(15, 5, 35, 0.95) !important;
+    border: 1px solid rgba(255, 47, 168, 0.4) !important;
+}
+
+/* ---------- "Scroll to bottom?" and "Load more" buttons ---------- */
+#scrollToBottom, #loadMore {
+    background: linear-gradient(135deg, #ff2fa8, #00e0ff) !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 12px !important;
+    padding: 4px 12px !important;
+    font-size: 0.8rem !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+    cursor: pointer !important;
+}
+#scrollToBottom:hover, #loadMore:hover {
+    filter: brightness(1.15) !important;
+}
+
+/* ---------- Right-click context menu ---------- */
+.ctxMenuOption {
+    background: #1a0733 !important;
+    color: #f5f5ff !important;
+    padding: 6px 12px !important;
+    font-size: 0.9rem !important;
+}
+.ctxMenuOption:hover {
+    background: rgba(255, 47, 168, 0.35) !important;
+}
+
+/* ---------- Settings menu (when opened by user) ---------- */
+#settingsMenu, #settingsWindow {
+    background: rgba(15, 5, 35, 0.98) !important;
+    color: #f5f5ff !important;
+}
+#settingsMenu input,
+#settingsMenu button,
+#save, #closeSettingsBtn, #account, #dltranscript {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #fff !important;
+    border: 1px solid rgba(255, 47, 168, 0.5) !important;
+    border-radius: 8px !important;
+    padding: 5px 12px !important;
+}
+#save:hover, #closeSettingsBtn:hover, #account:hover, #dltranscript:hover {
+    background: rgba(255, 47, 168, 0.3) !important;
+}
+
+/* ---------- Modal dialogs (e.g., !online) ---------- */
+.dialogueModal {
+    background: rgba(15, 5, 35, 0.98) !important;
+    color: #f5f5ff !important;
+    border: 1px solid rgba(255, 47, 168, 0.5) !important;
+    border-radius: 12px !important;
+}
+
+/* ---------- "Someone is typing" indicator ---------- */
+#is_typing {
+    background: rgba(255, 47, 168, 0.2) !important;
+    color: #ffa1e0 !important;
+    font-size: 0.8rem !important;
+    padding: 3px 8px !important;
+    border-radius: 8px !important;
+}
+
+/* ---------- Pinned messages ---------- */
+.pinned {
+    background: rgba(255, 220, 40, 0.12) !important;
+    border-left-color: #ffdc28 !important;
+    border-left-width: 4px !important;
+}
+
+/* ---------- Reply banner above input ---------- */
+#replyBanner {
+    background: rgba(255, 47, 168, 0.15) !important;
+    color: #ffa1e0 !important;
+    border-radius: 8px !important;
+    padding: 4px 10px !important;
+    font-size: 0.85rem !important;
+}

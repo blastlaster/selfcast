@@ -1,0 +1,43 @@
+{
+  "name": "selfcast",
+  "version": "0.1.0",
+  "description": "Your own radio station: engine, studio, listener page, call-in and chat. Free and open source.",
+  "main": "engine/main.js",
+  "bin": {
+    "selfcast": "cli/selfcast.mjs"
+  },
+  "files": [
+    "engine/",
+    "web/",
+    "cli/",
+    "server/",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "node cli/selfcast.mjs setup",
+    "start": "node engine/main.js",
+    "test": "node --test test/source.test.js test/hub.test.js test/art.test.js test/publish.test.js test/extras.test.js test/tv.test.js test/skip.test.js test/silence.test.js test/hall.test.js test/library-index.test.js test/hall-games.test.js test/hall-dodge.test.js test/hall-duel.test.js test/hall-potato.test.js test/hall-ayy.test.js test/hall-kart.test.js test/hall-hockey.test.js test/chat-commands.test.js test/tv-requests.test.js test/hall-25d.test.js test/cli.test.js test/first-run.test.js"
+  },
+  "keywords": [
+    "radio",
+    "internet-radio",
+    "shoutcast",
+    "icecast",
+    "self-hosted",
+    "streaming"
+  ],
+  "author": "",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "dependencies": {
+    "ws": "^8.22.0"
+  },
+  "devDependencies": {
+    "lamejs": "1.2.1",
+    "qrcode-generator": "1.4.4"
+  }
+}

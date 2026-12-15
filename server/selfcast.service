@@ -1,0 +1,19 @@
+[Unit]
+Description=SelfCast Studio station engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=selfcast
+WorkingDirectory=/opt/selfcast
+ExecStart=/usr/bin/node engine/main.js --no-open
+Restart=always
+RestartSec=3
+# SIGINT lets the engine tell the listener pages it is going away before it stops.
+KillSignal=SIGINT
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
