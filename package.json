@@ -20,7 +20,7 @@
   "scripts": {
     "setup": "node cli/selfcast.mjs setup",
     "start": "node engine/main.js",
-    "test": "node --test test/source.test.js test/hub.test.js test/art.test.js test/publish.test.js test/extras.test.js test/tv.test.js test/skip.test.js test/silence.test.js test/hall.test.js test/library-index.test.js test/hall-games.test.js test/hall-dodge.test.js test/hall-duel.test.js test/hall-potato.test.js test/hall-ayy.test.js test/hall-kart.test.js test/hall-hockey.test.js test/chat-commands.test.js test/tv-requests.test.js test/hall-25d.test.js test/cli.test.js test/first-run.test.js"
+    "test": "node --import ./test/scratch-data.mjs --test test/source.test.js test/hub.test.js test/art.test.js test/publish.test.js test/extras.test.js test/tv.test.js test/skip.test.js test/silence.test.js test/hall.test.js test/library-index.test.js test/hall-games.test.js test/hall-dodge.test.js test/hall-duel.test.js test/hall-potato.test.js test/hall-ayy.test.js test/hall-kart.test.js test/hall-hockey.test.js test/chat-commands.test.js test/tv-requests.test.js test/hall-25d.test.js test/cli.test.js test/first-run.test.js"
   },
   "keywords": [
     "radio",
