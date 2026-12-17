@@ -65,6 +65,7 @@
     <button id="recBtn" class="btn btn-rec" title="Record the show"><span class="rec-dot"></span><span id="recLabel">Rec</span></button>
     <button id="clipBtn" class="btn" title="Drop a clip marker in the recording (K)">✂ Clip</button>
     <button id="pingBtn" class="btn" title="Send a live alert to everyone who asked for one">📣 Ping</button>
+    ${studio ? '<button id="blastBtn" class="btn" title="Send one message to all your social accounts">📢 Blast</button>' : ''}
     <button id="micBtn" class="btn btn-mic" title="Mute every host mic (M)">Mic on</button>
     ${studio ? '' : '<button id="myMicBtn" class="btn">Join with my mic</button>'}
     ${studio ? '<button id="tracksBtn" class="btn" title="Tracks: record and edit takes, mastering, export">🎚 Tracks</button>' : ''}
@@ -350,6 +351,7 @@
         $('#recBtn').addEventListener('click', () => cmd(S && S.rec.active ? 'rec.stop' : 'rec.start', { show: $('#showName').value }));
         $('#clipBtn').addEventListener('click', clip);
         $('#pingBtn').addEventListener('click', pingDialog);
+        if ($('#blastBtn')) $('#blastBtn').addEventListener('click', () => LT.Social && LT.Social.open());
         $('#micBtn').addEventListener('click', () => cmd('mix.muteHost'));
         if ($('#settingsBtn')) $('#settingsBtn').addEventListener('click', () => LT.Settings.open(S));
         bindLayout();

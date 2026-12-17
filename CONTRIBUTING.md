@@ -88,6 +88,8 @@ Variables the tests use to make the engine quicker or quieter:
 | `LT_NO_SILENCE`, `LT_NO_TVREQ_TICK`, `LT_NO_LIBRARY_INDEX`, `LT_NO_EMOTE_SEED` | Switch a background job off |
 | `LT_SKIP_DRY` | Skip votes don't press the panel's button |
 | `LT_NEOCITIES_API` | A fake Neocities to publish to |
+| `LT_SOCIAL_MOCK` | Send every social network's requests to this address instead (a fake; nothing is posted) |
+| `LT_SOCIAL_REPEAT_MS`, `LT_SOCIAL_AUTO_GAP_MS` | Shorter social blaster guards |
 
 Add a test with every change in behaviour, and add new test files to the
 `test` script in `package.json`.

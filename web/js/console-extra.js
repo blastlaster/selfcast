@@ -582,6 +582,11 @@ ${tvReqControls(S.tvReq)}
   </div>
 </details>
 
+<details class="set" id="socialSet">
+  <summary>Social media <span class="hint">📢 Blast</span></summary>
+  <div id="socialBox" class="form"><p class="hint">Loading…</p></div>
+</details>
+
 <details class="set">
   <summary>Links <span class="hint">the Links on the listener page</span></summary>
   <div id="lkBox" class="form"><p class="hint">Loading…</p></div>
@@ -597,6 +602,7 @@ ${tvReqControls(S.tvReq)}
 <div class="row"><button class="btn" data-close>Close</button></div>`);
 
             linksEditor($('#lkBox'));
+            if (LT.Social) LT.Social.settings($('#socialBox'));
             const srcForm = $('#srcForm');
             const showType = () => {
                 srcForm.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== srcForm.type.value; });
