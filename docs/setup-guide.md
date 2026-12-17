@@ -259,9 +259,19 @@ start it. The studio is then at
 
 ## Updating, and running the setup again
 
-Run `npx selfcast setup` again, with the same answers, any time. It sends the
-newest code and keeps your settings, music, recordings, chat and passwords.
-It's also how you change the big things: a domain instead of a tunnel, a
+To bring the station to the newest version:
+
+```
+npx selfcast@latest update
+```
+
+It remembers the station you set up last (or name it: `npx selfcast@latest
+update root@your-server`). It replaces the code only, keeps your settings,
+music, recordings, chat and passwords, and restarts the station. If the new
+version doesn't start, it goes back to the one you had.
+
+Running `npx selfcast setup` again, with the same answers, also works any
+time and keeps everything. It's how you change the big things: a domain instead of a tunnel, a
 different stream, a new studio password.
 
 ## When something goes wrong

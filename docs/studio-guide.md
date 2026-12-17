@@ -280,6 +280,9 @@ Projects save themselves as you work, in the station's `data/daw/` folder.
   so. If it's back within 10 minutes, you go back on air as soon as the
   studio reconnects, and the recording continues in a new file. Callers have
   to call back.
+- **Something isn't working:** Settings → **Report a problem**. It gathers the
+  station's version, what it's doing and the last lines of its log (with
+  passwords and keys blanked) for you to read, add to and send.
 
 ---
 
@@ -403,7 +406,21 @@ through YouTube's official API instead. The key never leaves the station.
 
 ## Off air
 
-When nobody is live, your stream plays whatever your stream host's AutoDJ
+Between shows, the music comes from one of two places (Settings → Broadcast
+server → **Between shows**):
+
+- **The station itself** (the default with Icecast, so a stream on your own
+  server): it plays the MP3 files in your music folders, in random order,
+  and the listener page shows each song as it starts. Going live takes over
+  without a gap, and the music picks up again when the show ends. Only MP3
+  files play for now; other files in the folders are skipped.
+- **Your hosting panel's AutoDJ** (the default with Shoutcast).
+
+When the station plays its own music and has nothing to play, or its
+computer is off, the listener page says ***Your station* is currently
+offline** and the studio says why.
+
+With a hosting panel, your stream plays whatever its AutoDJ
 plays (if it has one). Link your hosting panel under Settings → Broadcast
 server → *AutoDJ song & listener count*, and the listener page shows what the
 AutoDJ is playing, with cover art and the last five songs. Requests go to the
@@ -420,8 +437,8 @@ With the panel's login saved there too:
   seconds (a broken file, a long blank ending), the station presses **Next
   Track**, then waits 30 seconds before it would again.
 
-These work with panels that publish an API the way yesstreaming's does. With
-Icecast on your own server there's no AutoDJ yet.
+These work with panels that publish an API the way yesstreaming's does; when
+the station plays its own music, they're off for now.
 
 ---
 

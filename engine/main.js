@@ -30,6 +30,8 @@ import * as lib from './library.js';
 import { fetchStats } from './stats.js';
 import { createSkips } from './skip.js';
 import { createSilenceWatch } from './silence.js';
+import { StationDJ, autodjMode } from './autodj.js';
+import { report, REPORT_URL } from './report.js';
 import { cleanLook } from './hall.js';
 import * as art from './art.js';
 import * as vm from './voicemail.js';
@@ -89,6 +91,20 @@ const source = new Source(() => ({ source: source.format ? { ...config.source, .
 const recorder = new Recorder();
 const tunnel = new Tunnel();
 const hub = new Hub({ source, recorder, onStation, art });
+
+/* The station's own AutoDJ (engine/autodj.js): between shows it plays MP3s from the music
+   folders into the stream, when Settings → Broadcast server says the station plays the music
+   (the default for a stream on the station's own server). LT_NO_AUTODJ: off for scratch engines. */
+const stationDj = new StationDJ({
+    source,
+    enabled: () => !process.env.LT_NO_AUTODJ && autodjMode(config) === 'station' && !!(config.source.host && config.source.password),
+    isLive: () => hub.live.on,
+    pick: (recent) => lib.randomFile(recent, ['.mp3']),
+    log: (tag, msg) => log(tag, msg)
+});
+stationDj.on('song', () => { hub.autodj = { ...(stationDj.nowInfo() || {}), listeners: hub.autodj && hub.autodj.listeners }; hub.pushAll(); });
+hub.keepSource = () => stationDj.holding && stationDj.enabled();
+hub.offAirNow = () => autodjMode(config) === 'station' && !hub.live.on && !stationDj.playing();
 hub.build = buildId();
 hub.hallVersion = hallVersion;
 
@@ -332,6 +348,7 @@ function stationInfo() {
         banner: publicBanner(),
         events: publicEvents(),
         tv: tv.publicState(),
+        autodj: autodjMode(config),          // 'station': this engine plays the music between shows
         panel: config.source.panelApi ? { api: config.source.panelApi, server: config.source.panelServer || 1, requests: !!config.requests.autodj } : null
     };
 }
@@ -651,6 +668,20 @@ async function route(req, res, trusted) {
     /* ---------- studio-only ---------- */
     if (!trusted) return adminOnly();
 
+    /* Report a problem: facts and the log's last lines, secrets blanked (engine/report.js). */
+    if (p === '/api/report' && m === 'GET') {
+        const src = source.status(), lib0 = lib.info(), tn = tunnel.status();
+        return json(res, 200, { url: REPORT_URL, text: report({
+            'Stream': `${config.source.type}${config.source.host ? '' : ' (not set up)'}, ${src.state}${src.error ? ': ' + src.error : ''}`,
+            'Between shows': `${autodjMode(config)}${autodjMode(config) === 'station' ? (stationDj.playing() ? ', playing' : stationDj.empty ? ', no MP3s to play' : ', not playing') : ''}`,
+            'Live': hub.live.on ? 'yes' : 'no',
+            'Music': `${lib0.count} tracks in ${lib0.folders.length} folder(s)`,
+            'Tunnel': config.tunnel.mode === 'off' ? 'off' : `${config.tunnel.mode}, ${tn.state || '?'}`,
+            'Listener site': (config.site && config.site.mode) || 'own',
+            'Listeners now': hub.listenerCount()
+        }) });
+    }
+
     /* Tracks (the multitrack recorder): projects, takes, exports. */
     if (p.startsWith('/api/daw/')) {
         try {
@@ -917,6 +948,8 @@ async function pollStats() {
     const s = await fetchStats(config.source).catch(() => null);
     // The silence watch is a listener on the broadcast server too; it isn't anyone.
     if (s && typeof s.listeners === 'number' && silence.connected()) s.listeners = Math.max(0, s.listeners - 1);
+    // The station plays its own music: the stream server only adds the listener count.
+    if (s && autodjMode(config) === 'station') { const n = s.listeners; Object.keys(s).forEach(k => delete s[k]); Object.assign(s, stationDj.nowInfo() || {}, { listeners: n }); }
     const changed = s && s.song !== hub.autodj.song;
     if (s && (changed || s.listeners !== hub.autodj.listeners)) {
         hub.autodj = s;
@@ -962,7 +995,7 @@ studioServer.listen(config.ports.studio, '127.0.0.1', () => {
         console.log('');
         if (config.tunnel.mode !== 'off' && !args.has('--no-tunnel')) tunnel.start(config.tunnel, config.ports.public);
         tunnel.on('status', (s) => { if (s.state === 'up') console.log(`  Tunnel   ${s.url}`); });
-        lib.scan().then(() => hub.pushAll());
+        lib.scan().then(() => { hub.pushAll(); stationDj.start(); });
         pollStats();
         if (!process.env.LT_NO_EMOTE_SEED) emotes.seed(() => hub.pushAll()).catch(() => {});      // tests: no downloads
         tv.start();
@@ -979,6 +1012,7 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
         if (leaving) return;
         leaving = true;
         console.log('\n  Shutting down…');
+        stationDj.stop();
         source.stop();
         recorder.stop();
         tunnel.stop();

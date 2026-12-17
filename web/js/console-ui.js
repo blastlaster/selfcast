@@ -1511,7 +1511,7 @@ ${/127\.0\.0\.1|localhost/.test(base) ? '<p class="warn">The tunnel is not up, s
         downTimer = setTimeout(() => {
             $('#linkdownTitle').textContent = opts.role === 'studio' ? 'The station engine stopped' : 'Lost the station';
             $('#linkdownText').textContent = opts.role === 'studio'
-                ? 'Restart it — double-click start.bat (or run start.sh). Music keeps playing here meanwhile. Listeners hear AutoDJ and callers are dropped until it is back; restart within 10 minutes and the show goes back on air and keeps recording by itself.'
+                ? 'Restart it (on a server it restarts by itself; on this computer, start it again). Music keeps playing here meanwhile. Listeners hear AutoDJ and callers are dropped until it is back; restart within 10 minutes and the show goes back on air and keeps recording by itself.'
                 : 'The station PC is off, restarting, or offline. This page reconnects on its own as soon as it is back.';
             $('#linkdown').hidden = false;
             document.body.classList.add('link-down');
@@ -1577,7 +1577,7 @@ ${/127\.0\.0\.1|localhost/.test(base) ? '<p class="warn">The tunnel is not up, s
         if (!S.studioOnline) sub = 'Studio closed on the host PC';
         else if (live && src === 'live') sub = `ON AIR · ${S.live.by} · ${fmtTime((Date.now() - S.source.since) / 1000)}`;
         else if (live) sub = S.source.state === 'retrying' ? 'Reconnecting… ' + (S.source.error || '') : 'Connecting to the server…';
-        else sub = S.autodj && S.autodj.song ? `AutoDJ · ${S.autodj.song}` : 'Off air — AutoDJ has the station';
+        else sub = S.autodj && S.autodj.song ? `AutoDJ · ${S.autodj.song}` : S.offAir ? 'Offline — nothing to play between shows (add MP3s in Settings → Music folders)' : 'Off air — AutoDJ has the station';
         $('#stSub').textContent = sub;
         $('#stSub').title = sub;
 

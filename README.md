@@ -88,6 +88,7 @@ preview one.
 
 ```
 selfcast setup            set up a station
+selfcast update [server]  bring a station to a new version (keeps its settings and data)
 selfcast studio [server]  open a server's studio through SSH
 selfcast start            run the station on this computer
 ```

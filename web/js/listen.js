@@ -403,15 +403,19 @@
         // they broadcast with something else): the light says so meanwhile.
         var hint = !live && !engineUp ? panelLiveDj : '';
         var onAir = live || !!hint, who = live ? status.dj : hint;
+        // Nobody live and nothing playing: the station says so (it plays its own music, and
+        // either has none to play or its computer is off). A panel's AutoDJ plays without it.
+        var offline = !onAir && (engineUp ? !!(status && status.offAir) : st.autodj === 'station');
+        if (offline) a = null;
         document.title = (onAir ? '● LIVE — ' : '') + (st.name || 'Radio');
         $('stName').textContent = st.name || 'Radio';
         applyLook(st);
 
         var light = $('light');
-        light.className = 'light ' + (onAir ? 'is-live' : 'is-auto');
-        light.style.background = onAir ? (st.accent || '#ff3d6e') : (st.autoAccent || '#4ecdff');
+        light.className = 'light ' + (onAir ? 'is-live' : offline ? 'is-off' : 'is-auto');
+        light.style.background = onAir ? (st.accent || '#ff3d6e') : offline ? '#666' : (st.autoAccent || '#4ecdff');
         light.style.color = light.style.background;
-        $('state').textContent = onAir ? 'Live' + (who ? ' with ' + who : '') : 'AutoDJ';
+        $('state').textContent = onAir ? 'Live' + (who ? ' with ' + who : '') : offline ? 'Offline' : 'AutoDJ';
         $('state').style.color = onAir ? (st.accent || '') : '';
 
         var main = '', sub = '', img = '';
@@ -421,6 +425,8 @@
                 sub = '♪ ' + [status.nowPlaying.artist, status.nowPlaying.title].filter(Boolean).join(' — ') + credit(status.nowPlaying);
                 img = artUrl(status.nowPlaying.art);
             }
+        } else if (offline) {
+            main = (st.name || 'The station') + ' is currently offline';
         } else if (a && a.current) {
             main = a.current.title;
             sub = a.current.artist + credit(a.current);
@@ -443,7 +449,7 @@
         }).join(', ') : '';
 
         var n = live ? status.listeners : (a && typeof a.listeners === 'number' ? a.listeners : (status ? status.listeners : null));
-        $('count').textContent = typeof n === 'number' ? n + ' listening' : '';
+        $('count').textContent = typeof n === 'number' && !offline ? n + ' listening' : '';
         lastCount = n;
 
         renderPlayed(live ? (status.history || []) : (a ? a.recent : []));

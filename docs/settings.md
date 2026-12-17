@@ -38,6 +38,7 @@ fills these in when you give it an existing stream or ask for Icecast.
 | Stream ID | `sid` | `1` | Shoutcast 2 only |
 | Quality | `bitrate` | `128` | kbps: 64 to 320 |
 | List in public directories | `public` | on | Asks the stream server to list the station |
+| Between shows | `autodj.play` | `auto` | `station`: the station plays the MP3s in its music folders. `panel`: the hosting panel's AutoDJ. `auto`: the station with Icecast, the panel with Shoutcast |
 | *(found by the test)* | `sourcePort`, `loginStyle` | none | Which port and login shape worked. Filled in for you |
 | *(fixed)* | `channels`, `sampleRate` | `2`, `44100` | Stereo, 44.1 kHz |
 

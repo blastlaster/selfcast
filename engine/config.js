@@ -94,6 +94,9 @@ const DEFAULTS = {
         open: false,             // calling is opt-in per show
         maxQueue: 25
     },
+    // Who plays music between shows: 'station' (this engine, from the music folders),
+    // 'panel' (the hosting panel's own AutoDJ), or 'auto' (the station for Icecast, else the panel).
+    autodj: { play: 'auto' },
     requests: {
         enabled: true,
         fromLibrary: true,       // listeners search the music and tap a song
@@ -179,6 +182,7 @@ export function publicConfig() {
         station: config.station,
         source: { ...src, hasPassword: !!password, hasPanelPassword: !!panelPassword },
         skips: config.skips,
+        autodj: config.autodj,
         music: config.music,
         tunnel: { mode: config.tunnel.mode, publicUrl: config.tunnel.publicUrl, hasToken: !!config.tunnel.token },
         calls: config.calls,

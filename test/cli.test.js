@@ -144,3 +144,22 @@ test('selfcast setup on this computer, from piped answers', () => {
     assert.ok(fs.existsSync(path.join(home, process.platform === 'win32' ? 'start-station.cmd' : 'start-station.sh')));
     assert.equal(JSON.parse(fs.readFileSync(path.join(home, '.selfcast.json'), 'utf8')).where, 'pc');
 });
+
+test('selfcast update --here: new code in, old code out, settings and music kept', () => {
+    const dir = tmp('update'), state = tmp('update-state');
+    for (const d of ['engine', 'data', 'music', 'node_modules/ws']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'engine', 'gone-in-new-version.js'), '// old');
+    fs.writeFileSync(path.join(dir, 'engine', 'main.js'), '// old');
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '0.0.1' }));
+    fs.copyFileSync(path.join(ROOT, 'package-lock.json'), path.join(dir, 'package-lock.json'));
+    fs.writeFileSync(path.join(dir, 'data', 'config.json'), '{"station":{"name":"Kept FM"}}');
+    fs.writeFileSync(path.join(dir, 'music', 'song.mp3'), 'tune');
+    fs.writeFileSync(path.join(state, '.selfcast.json'), JSON.stringify({ where: 'pc', folder: dir }));
+    const r = spawnSync(process.execPath, ['cli/selfcast.mjs', 'update'], { cwd: ROOT, env: { ...process.env, SELFCAST_STATE_DIR: state }, encoding: 'utf8', input: 'y\n' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /0\.0\.1 → /);
+    assert.ok(!fs.existsSync(path.join(dir, 'engine', 'gone-in-new-version.js')), 'old code goes');
+    assert.equal(fs.readFileSync(path.join(dir, 'engine', 'main.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'engine', 'main.js'), 'utf8'));
+    assert.equal(fs.readFileSync(path.join(dir, 'data', 'config.json'), 'utf8'), '{"station":{"name":"Kept FM"}}');
+    assert.equal(fs.readFileSync(path.join(dir, 'music', 'song.mp3'), 'utf8'), 'tune');
+});

@@ -19,10 +19,10 @@ import { fileURLToPath } from 'node:url';
 import { ask, choose, yes, secret, say, title, hint, warn, close } from './ask.mjs';
 import { remember, openBrowser, sshArgs, sshBin } from './util.mjs';
 
-const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const APP = '/opt/selfcast';
+export const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const APP = '/opt/selfcast';
 // What goes to a server or into a station folder (no node_modules, no data).
-const SHIP = ['engine', 'web', 'cli', 'server', 'package.json', 'package-lock.json', 'LICENSE', 'README.md'];
+export const SHIP = ['engine', 'web', 'cli', 'server', 'package.json', 'package-lock.json', 'LICENSE', 'README.md'];
 
 const DOMAIN_RE = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 const USER_RE = /^[a-z0-9_.-]{2,32}$/;
@@ -171,7 +171,7 @@ async function askStream() {
 const sshHost = (target) => target.split('@').pop().replace(/:\d+$/, '');
 
 /** A command on the server: over SSH, or here. `input` goes to its stdin (secrets travel this way). */
-function run(target, command, { input = null, quiet = false, timeout = 0 } = {}) {
+export function run(target, command, { input = null, quiet = false, timeout = 0 } = {}) {
     return new Promise((resolve) => {
         const p = target
             ? spawn(sshBin(), ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'StrictHostKeyChecking=accept-new', ...sshArgs(target), command],
@@ -226,7 +226,7 @@ async function checkDns(domain, sshHost) {
     }
 }
 
-function pack() {
+export function pack() {
     const file = path.join(os.tmpdir(), `selfcast-${process.pid}.tgz`);
     // Windows' own tar (bsdtar): Git's GNU tar reads "C:" as a remote host.
     const tar = process.platform === 'win32' && process.env.SystemRoot && fs.existsSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'))
@@ -289,7 +289,7 @@ async function onServer(target, { domain, dnsOk, answers }) {
     say('  The studio opens with a few questions about the station: name, look, music.');
 }
 
-async function waitHttps(url) {
+export async function waitHttps(url) {
     for (let i = 0; i < 45; i++) {
         try { const r = await fetch(url, { signal: AbortSignal.timeout(4000) }); if (r.ok) return true; } catch {}
         await new Promise((r) => setTimeout(r, 2000));
@@ -351,7 +351,7 @@ async function onThisComputer(answers) {
     say('  Starting… the studio opens in your browser.');
 }
 
-function portBusy(port) {
+export function portBusy(port) {
     return new Promise((resolve) => {
         const s = net.connect({ port, host: '127.0.0.1' });
         s.once('connect', () => { s.destroy(); resolve(true); });

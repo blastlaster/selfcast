@@ -85,7 +85,7 @@ Variables the tests use to make the engine quicker or quieter:
 |---|---|
 | `LT_DATA` | The data folder |
 | `LT_CALL_GRACE_MS`, `LT_STUDIO_GRACE_MS`, `LT_HEARTBEAT_MS`, `LT_PING_COOLDOWN_MS` | Shorter waits |
-| `LT_NO_SILENCE`, `LT_NO_TVREQ_TICK`, `LT_NO_LIBRARY_INDEX`, `LT_NO_EMOTE_SEED` | Switch a background job off |
+| `LT_NO_SILENCE`, `LT_NO_TVREQ_TICK`, `LT_NO_LIBRARY_INDEX`, `LT_NO_EMOTE_SEED`, `LT_NO_AUTODJ` | Switch a background job off |
 | `LT_SKIP_DRY` | Skip votes don't press the panel's button |
 | `LT_NEOCITIES_API` | A fake Neocities to publish to |
 

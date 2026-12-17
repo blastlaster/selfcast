@@ -41,6 +41,7 @@ import { iceServers } from './turn.js';
 import { TvRequests } from './tv-requests.js';
 import { Hall, NAME_COLORS, FX, FX_MODES, cleanLook, roomDelay } from './hall.js';
 import { chatCommand, mentionedAway, IGNORE_MAX } from './chat-commands.js';
+import { autodjMode } from './autodj.js';
 const AUTO_AFK_MS = 10 * 60e3;         // this long idle in the Hall: marked away (/afk)
 
 /* Pinned messages: a few notes kept at the top of the chat, written or
@@ -341,6 +342,8 @@ export class Hub {
             since: this.live.since,
             nowPlaying: this.live.on ? np : null,
             autodj: this.autodj,
+            // Nobody live and nothing to play: the listener page says the station is offline.
+            offAir: !this.live.on && !!(this.offAirNow && this.offAirNow()),
             // The booth is part of a live show; during AutoDJ there is nobody to answer.
             callsOpen: !!(config.calls.open && this.studio && this.live.on),
             listeners: this.listenerCount(),
@@ -353,6 +356,7 @@ export class Hub {
                 banner: publicBanner(),
                 events: publicEvents(),
                 tv: this.tvPublic ? this.tvPublic() : null,
+                autodj: autodjMode(config),
                 // Off air, listener pages talk to the hosting panel directly.
                 panel: config.source.panelApi ? { api: config.source.panelApi, server: config.source.panelServer || 1, requests: !!config.requests.autodj } : null
             },
@@ -375,6 +379,7 @@ export class Hub {
             live: this.live,
             intro: this.intro ? { secs: this.intro.secs, left: Math.max(0, this.intro.until - Date.now()) } : null,
             source: this.source.status(),
+            offAir: !this.live.on && !!(this.offAirNow && this.offAirNow()),
             rec: this.recorder.status(),
             studioOnline: !!this.studio,
             people: this.people(),
@@ -769,7 +774,8 @@ export class Hub {
                 }
                 if (cmd === 'live.cancel') break;
                 this.live = { on: false, by: '', since: 0, show: '' };
-                this.source.stop();
+                // The station's own AutoDJ carries on over the same connection (engine/autodj.js).
+                if (!(this.keepSource && this.keepSource())) this.source.stop();
                 this.source.format = null;
                 // …and ends with it.
                 this.recorder.stop();
@@ -1051,6 +1057,7 @@ export class Hub {
                     if ('enabled' in v) config.voicemail.enabled = !!v.enabled;
                     if ('perHour' in v) config.voicemail.perHour = Math.max(1, Math.min(30, Number(v.perHour) || 3));
                 }
+                if (a.autodj && ['auto', 'station', 'panel'].includes(a.autodj.play)) config.autodj = { ...(config.autodj || {}), play: a.autodj.play };
                 if (a.skips && 'on' in a.skips) config.skips.on = !!a.skips.on;
                 if (a.skips && a.skips.silence && typeof a.skips.silence === 'object') {
                     const s = config.skips.silence = config.skips.silence || {};

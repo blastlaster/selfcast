@@ -3,6 +3,7 @@
    selfcast — the command.
 
      selfcast setup            set up a station (a server, or this computer)
+     selfcast update [server]  bring a station to this version (keeps its settings and data)
      selfcast studio [server]  open a server's studio through SSH
                                (stations without their own domain)
      selfcast start            run the station on this computer
@@ -23,6 +24,9 @@ if (Number(process.versions.node.split('.')[0]) < 22) fail(`SelfCast Studio need
 if (cmd === 'setup') {
     const { main } = await import('./setup.mjs');
     main().catch(fail);
+} else if (cmd === 'update') {
+    const { main } = await import('./update.mjs');
+    main(rest).catch(fail);
 } else if (cmd === 'studio') {
     studio(rest[0]);
 } else if (cmd === 'start') {
@@ -32,6 +36,7 @@ if (cmd === 'setup') {
 } else {
     console.log(`
   selfcast setup            set up a station: on a server (SSH) or on this computer
+  selfcast update [server]  bring a station to this version: npx selfcast@latest update
   selfcast studio [server]  open a server's studio through SSH, like: selfcast studio root@203.0.113.7
   selfcast start            run the station on this computer
 `);

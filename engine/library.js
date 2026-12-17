@@ -272,6 +272,17 @@ export function random(n = 10, exclude = []) {
     return out;
 }
 
+/** One random track's file for the station's AutoDJ, of the given types, avoiding what just played. */
+export function randomFile(exclude = [], exts = null) {
+    const skip = new Set(exclude);
+    const ok = (t) => !exts || exts.includes(path.extname(t.file).toLowerCase());
+    let pool = [...tracks.values()].filter(t => ok(t) && !skip.has(t.id));
+    if (!pool.length) pool = [...tracks.values()].filter(ok);
+    if (!pool.length) return null;
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    return { id: t.id, file: t.file, title: t.title, artist: t.artist };
+}
+
 /* ---------- playlists ---------- */
 
 const plFile = (id) => path.join(PL_DIR, id.replace(/[^a-z0-9-]/gi, '') + '.json');

@@ -11,6 +11,28 @@
     const UI = LT.Console;
 
     /* =========================================================
+       REPORT A PROBLEM — facts about the station and its log's
+       last lines (secrets blanked by the engine), to read, add to,
+       copy and send.
+       ========================================================= */
+    async function reportProblem() {
+        let r;
+        try { r = await LT.api('/api/report'); } catch (e) { LT.toast('Could not read the station: ' + e.message, 'err'); return; }
+        UI.dialog(`
+<h3>Report a problem</h3>
+<p class="hint">Say what happened at the top, then copy it all and send it${r.url ? ` to <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url.replace(/^mailto:/, ''))}</a>` : ''}. It holds no passwords or keys; read it first and take out anything you'd rather not share.</p>
+<textarea id="reportText" rows="18" style="width:100%;font-family:monospace;font-size:.8rem" spellcheck="false">${esc(r.text)}</textarea>
+<div class="row wrap"><button type="button" class="btn btn-primary" id="reportCopy">Copy</button>${r.url ? `<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Open ${r.url.startsWith('mailto:') ? 'email' : 'the bug tracker'}</a>` : ''}<button type="button" class="btn" id="reportClose">Close</button></div>`);
+        const ta = $('#reportText');
+        ta.focus(); ta.setSelectionRange(ta.value.indexOf('\n') + 1, ta.value.indexOf('\n') + 1);
+        $('#reportCopy').addEventListener('click', async (e) => {
+            try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand('copy'); }
+            LT.flash(e.currentTarget, 'Copied ✓');
+        });
+        $('#reportClose').addEventListener('click', () => UI.closeDialog());
+    }
+
+    /* =========================================================
        PAD EDITOR
        ========================================================= */
     async function saveBanks(banks) {
@@ -349,6 +371,7 @@ ${tvReqControls(S.tvReq)}
             const pb = { ...(S.publish || {}), on: !!pbc.hasKey, auto: pbc.auto !== false, dir: pbc.dir || 'selfcast', site: pbc.site || '' };
             UI.dialog(`
 <h3>Settings</h3>
+<p class="hint">Something not working? <button type="button" class="btn btn-sm" id="reportBtn">Report a problem</button></p>
 
 <details class="set" ${src.host ? '' : 'open'}>
   <summary>Broadcast server <span class="hint">${src.host ? esc(src.host + ':' + src.port) : 'not set'}</span></summary>
@@ -369,6 +392,8 @@ ${tvReqControls(S.tvReq)}
       <label>Quality <select name="bitrate">${[64, 96, 128, 192, 256, 320].map(b => `<option${+src.bitrate === b ? ' selected' : ''}>${b}</option>`).join('')}</select> kbps</label>
       <label class="chk"><input type="checkbox" name="public"${src.public ? ' checked' : ''}> List in public directories</label>
     </div>
+    <label>Between shows <select name="autodjPlay">${[['auto', 'Automatic: the station on Icecast, the panel on Shoutcast'], ['station', 'The station plays its own music (MP3s from Music folders)'], ['panel', "The hosting panel's AutoDJ"]].map(([v, t]) => `<option value="${v}"${((c.autodj && c.autodj.play) || 'auto') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <p class="hint">When the station plays its own music, it streams MP3 files from your music folders between shows, and a show takes over without a gap. With no MP3s to play, the listener page says the station is offline.</p>
     <details class="sub"${src.panelApi ? ' open' : ''}><summary>AutoDJ song &amp; listener count <span class="hint">${src.panelApi ? 'linked' : 'optional'}</span></summary>
       <p class="hint">Many hosting panels publish what AutoDJ is playing and how many are listening. Panels like yesstreaming's do, at your panel address followed by <code>/api/v2</code>. (Icecast's own listener count needs nothing here.)</p>
       <div class="row wrap">
@@ -597,6 +622,7 @@ ${tvReqControls(S.tvReq)}
 <div class="row"><button class="btn" data-close>Close</button></div>`);
 
             linksEditor($('#lkBox'));
+            $('#reportBtn').addEventListener('click', reportProblem);
             const srcForm = $('#srcForm');
             const showType = () => {
                 srcForm.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== srcForm.type.value; });
@@ -608,7 +634,7 @@ ${tvReqControls(S.tvReq)}
                 bitrate: +srcForm.bitrate.value, public: srcForm.public.checked,
                 panelApi: srcForm.panelApi.value.trim(), panelServer: +srcForm.panelServer.value || 1,
                 panelUser: srcForm.panelUser.value.trim(), panelPassword: srcForm.panelPassword.value
-            }, skips: { on: srcForm.skipsOn.checked, silence: { on: srcForm.silenceOn.checked, seconds: +srcForm.silenceSecs.value || 11 } } });
+            }, autodj: { play: srcForm.autodjPlay.value }, skips: { on: srcForm.skipsOn.checked, silence: { on: srcForm.silenceOn.checked, seconds: +srcForm.silenceSecs.value || 11 } } });
             srcForm.addEventListener('submit', (e) => {
                 e.preventDefault(); sendSource();
                 srcForm.password.value = ''; srcForm.panelPassword.value = '';
