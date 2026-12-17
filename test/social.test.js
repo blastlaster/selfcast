@@ -42,6 +42,9 @@ before(async () => {
         // Discord
         if (p === '/api/webhooks/123/hook-SECRET-1' && req.method === 'GET') return send(200, { name: 'Station bot', guild_id: '9', channel_id: '8' });
         if (p === '/api/webhooks/123/hook-SECRET-1' && req.method === 'POST') return send(200, { id: '77', channel_id: '8' });
+        // The station's own "we're live" webhooks: one in the same channel, one elsewhere (read only, never posted to)
+        if (p === '/api/webhooks/500/same-channel' && req.method === 'GET') return send(200, { channel_id: '8' });
+        if (p === '/api/webhooks/501/other-channel' && req.method === 'GET') return send(200, { channel_id: '99' });
         // Bluesky
         if (p === '/xrpc/com.atproto.server.createSession') return body.password === KEYS.bsky ? send(200, { did: 'did:plc:me', handle: 'me.bsky.social', accessJwt: 'jwt' }) : send(401, { message: 'Invalid identifier or password' });
         if (p === '/xrpc/com.atproto.repo.createRecord') return send(200, { uri: 'at://did:plc:me/app.bsky.feed.post/3kpost' });
@@ -189,6 +192,37 @@ test('going live posts by itself only when asked, and not twice in a row', async
     assert.equal(r.text, 'Dee live: Night Moves');
     assert.deepEqual(r.results.map(x => x.id).sort(), ['bluesky', 'discord', 'mastodon', 'telegram', 'x']);   // unticked: left out
     assert.equal(await social.onLive({ by: 'Dee' }), null);                             // a reconnect a minute later
+});
+
+test('going live leaves Discord out when the station already announces in that channel', async () => {
+    const SAME = 'https://discord.com/api/webhooks/500/same-channel', OTHER = 'https://discord.com/api/webhooks/501/other-channel';
+    const live = async () => { process.env.LT_SOCIAL_AUTO_GAP_MS = '0'; await new Promise(r => setTimeout(r, 350)); const r = await social.onLive({ by: 'Dee', show: 'Night Moves' }); process.env.LT_SOCIAL_AUTO_GAP_MS = '60000'; return Object.fromEntries(r.results.map(x => [x.id, x])); };
+    // No announcers (SelfCast on its own): Discord posts.
+    social.setAnnouncers(null);
+    assert.equal(await social.discordSkip(), '');
+    assert.equal((await live()).discord.ok, true);
+    // The station announces in another channel: Discord still posts.
+    social.setAnnouncers(() => [OTHER]);
+    assert.equal((await live()).discord.ok, true);
+    // ... in the same channel: one post there, not two, and the line says why.
+    social.setAnnouncers(() => [OTHER, SAME]);
+    seen.length = 0;
+    let r = await live();
+    assert.equal(r.discord.ok, false);
+    assert.match(r.discord.skipped, /already announces shows in this Discord channel/);
+    assert.equal(r.discord.error, '');
+    assert.ok(r.bluesky.ok && r.mastodon.ok);
+    assert.ok(!seen.some(s => s.method === 'POST' && s.path.includes('/webhooks/')), 'a Discord webhook was posted to');
+    assert.match(social.status().history[0].results.find(x => x.id === 'discord').skipped, /skipped/);
+    // The very same webhook: skipped without even asking Discord.
+    social.setAnnouncers(() => [KEYS.webhook]);
+    assert.match(await social.discordSkip(), /skipped/);
+    // A blast pressed by hand goes everywhere it's ticked.
+    social.setAnnouncers(() => [SAME]);
+    await new Promise(r => setTimeout(r, 350));
+    const hand = await social.api('POST', { blast: { text: 'By hand', only: ['discord'] } });
+    assert.equal(hand.body.result.results[0].ok, true);
+    social.setAnnouncers(null);
 });
 
 test('disconnecting deletes the key', async () => {

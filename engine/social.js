@@ -32,7 +32,7 @@ const TIMEOUT_MS = 20000;
 /** A network that took a post this recently refuses another (a double press). */
 export const REPEAT_MS = Number(process.env.LT_SOCIAL_REPEAT_MS ?? 30000);
 /** Going live posts by itself at most this often (a dropped connection that comes back doesn't repost). */
-export const AUTO_GAP_MS = Number(process.env.LT_SOCIAL_AUTO_GAP_MS ?? 30 * 60000);
+const autoGap = () => Number(process.env.LT_SOCIAL_AUTO_GAP_MS ?? 30 * 60000);
 export const DEFAULT_TEMPLATE = '🔴 {host} is live on {station}! {show}\nListen: {url}';
 
 /* ---------- settings ---------- */
@@ -169,7 +169,7 @@ export const NETWORKS = {
             if (!/^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(webhook))
                 throw new Error("That isn't a Discord webhook link. In Discord: channel settings → Integrations → Webhooks → Copy Webhook URL.");
             const w = await call('Discord', webhook);
-            return { keep: { webhook, guild: w.guild_id || '' }, account: w.name ? `webhook “${w.name}”` : 'a channel webhook' };
+            return { keep: { webhook, guild: w.guild_id || '', channel: w.channel_id || '' }, account: w.name ? `webhook “${w.name}”` : 'a channel webhook' };
         },
         async post(a, text) {
             const m = await call('Discord', a.webhook + '?wait=true', { method: 'POST', json: { content: text, allowed_mentions: { parse: [] } } });
@@ -376,9 +376,10 @@ let sending = false;
 
 /**
  * Send `text` to the connected networks (`only` narrows it: ids). Answers
- * { at, text, results: [{ id, label, ok, link, error, shortened }] }.
+ * { at, text, results: [{ id, label, ok, link, error, shortened, skipped }] }.
+ * `skip` ({ id: reason }) leaves a network out and says why on its line.
  */
-export async function blast(text, { only, auto = false } = {}) {
+export async function blast(text, { only, auto = false, skip = {} } = {}) {
     text = String(text || '').replace(/\r\n?/g, '\n').trim();
     if (!text) throw new Error('Write something to send.');
     if (text.length > 5000) throw new Error('That message is too long.');
@@ -391,6 +392,7 @@ export async function blast(text, { only, auto = false } = {}) {
         const results = await Promise.all(ids.map(async (id) => {
             const net = NETWORKS[id], a = s.accounts[id];
             const r = { id, label: net.label, ok: false, link: '', error: '' };
+            if (skip[id]) { r.skipped = skip[id]; return r; }
             const ago = Date.now() - (lastOk[id] || 0);
             if (ago < REPEAT_MS) { r.error = `Already posted ${Math.max(1, Math.round(ago / 1000))} s ago — not sending it twice.`; return r; }
             const t = fit(text, (a.limit || net.limit), net.urlLen || 0);
@@ -404,9 +406,48 @@ export async function blast(text, { only, auto = false } = {}) {
         }));
         const entry = { id: crypto.randomBytes(5).toString('hex'), at: Date.now(), auto, text, results };
         remember(entry);
-        log('social', `Blast${auto ? ' (going live)' : ''}: ${results.map(r => `${r.label} ${r.ok ? 'ok' : 'failed'}`).join(', ')}`, { failed: results.filter(r => !r.ok).map(r => `${r.label}: ${r.error}`) });
+        log('social', `Blast${auto ? ' (going live)' : ''}: ${results.map(r => `${r.label} ${r.ok ? 'ok' : r.skipped ? 'skipped' : 'failed'}`).join(', ')}`, { failed: results.filter(r => !r.ok && !r.skipped).map(r => `${r.label}: ${r.error}`) });
         return entry;
     } finally { sending = false; }
+}
+
+/* ---------- one "we're live" per Discord channel ----------
+   A station may already announce its shows in Discord by itself (its own
+   webhooks). setAnnouncers(fn) tells the blaster which: fn() answers the
+   webhook links that post "live" on their own. Going live then leaves the
+   blaster's Discord out when it points at one of those channels, so the
+   channel gets one post, not two. Without announcers nothing is skipped,
+   and a blast pressed by hand always goes where it's ticked. */
+let announcers = () => [];
+export function setAnnouncers(fn) { announcers = typeof fn === 'function' ? fn : () => []; }
+const channelOf = new Map();     // webhook link → its channel id (read once; links don't move)
+
+async function hookChannel(url) {
+    if (channelOf.has(url)) return channelOf.get(url);
+    const w = await call('Discord', url);
+    const ch = String(w.channel_id || '');
+    if (ch) channelOf.set(url, ch);
+    return ch;
+}
+
+/** Why going live should leave the blaster's Discord out (or '' to post as usual). */
+export async function discordSkip() {
+    const a = cfg().accounts.discord;
+    if (!a || !a.webhook) return '';
+    let list = [];
+    try { list = (announcers() || []).map(u => String(u || '').trim()).filter(Boolean); } catch {}
+    if (!list.length) return '';
+    const why = 'skipped: the station already announces shows in this Discord channel';
+    if (list.includes(a.webhook)) return why;
+    try {
+        if (!a.channel) { a.channel = await hookChannel(a.webhook); if (a.channel) save(); }
+        if (!a.channel) return '';
+        for (const u of list) {
+            try { if (await hookChannel(u) === a.channel) return why; }
+            catch (e) { log('social', "Couldn't read one of the station's Discord announcement webhooks: " + e.message); }
+        }
+    } catch (e) { log('social', "Couldn't tell which Discord channel the blaster's webhook posts to - posting as usual: " + e.message); }
+    return '';
 }
 
 let lastAuto = 0;
@@ -414,9 +455,12 @@ let lastAuto = 0;
 export async function onLive(live = {}) {
     const s = cfg();
     if (!s.autoLive || !Object.keys(s.accounts).length) return null;
-    if (Date.now() - lastAuto < AUTO_GAP_MS) { log('social', 'Live again soon after the last automatic post — not posting again'); return null; }
+    if (Date.now() - lastAuto < autoGap()) { log('social', 'Live again soon after the last automatic post — not posting again'); return null; }
     lastAuto = Date.now();
-    try { return await blast(fill(s.template, vars(live)), { auto: true }); }
+    try {
+        const d = await discordSkip();
+        return await blast(fill(s.template, vars(live)), { auto: true, skip: d ? { discord: d } : {} });
+    }
     catch (e) { log('social', 'Automatic post failed: ' + e.message); return null; }
 }
 

@@ -28,8 +28,8 @@
     }
 
     function resultList(results) {
-        return `<ul class="list">${results.map(r => `<li><div class="li-main">${r.ok ? '✅' : '❌'} <b>${esc(r.label)}</b>
-  ${r.ok ? (r.link ? ` — <a href="${esc(r.link)}" target="_blank" rel="noopener">see the post</a>` : ' — posted') + (r.shortened ? ' <span class="hint">(shortened to fit)</span>' : '') : `<div class="li-sub">${esc(r.error)}</div>`}</div></li>`).join('')}</ul>`;
+        return `<ul class="list">${results.map(r => `<li><div class="li-main">${r.ok ? '✅' : r.skipped ? '⏭' : '❌'} <b>${esc(r.label)}</b>
+  ${r.skipped ? ` — ${esc(r.skipped)}` : r.ok ? (r.link ? ` — <a href="${esc(r.link)}" target="_blank" rel="noopener">see the post</a>` : ' — posted') + (r.shortened ? ' <span class="hint">(shortened to fit)</span>' : '') : `<div class="li-sub">${esc(r.error)}</div>`}</div></li>`).join('')}</ul>`;
     }
 
     /* ---------- 📢 Blast ---------- */
@@ -51,7 +51,7 @@
   <div id="blastOut"></div>` : `
   <p class="hint">No social accounts are connected yet. Connect Discord, Bluesky, Mastodon, Telegram, a Facebook Page or X under <b>Settings → Social media</b>.</p>
   <div class="row"><button type="button" class="btn btn-primary" id="blastSetup">Open Settings</button><button type="button" class="btn" data-close>Close</button></div>`}
-  ${s.history.length ? `<details class="sub"><summary>Recent blasts</summary>${s.history.slice(0, 5).map(h => `<p class="hint">${new Date(h.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${h.auto ? ' (going live)' : ''}: “${esc(h.text.slice(0, 80))}${h.text.length > 80 ? '…' : ''}” — ${h.results.map(r => `${r.ok ? '✅' : '❌'} ${esc(r.label)}`).join(' ')}</p>`).join('')}</details>` : ''}
+  ${s.history.length ? `<details class="sub"><summary>Recent blasts</summary>${s.history.slice(0, 5).map(h => `<p class="hint">${new Date(h.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${h.auto ? ' (going live)' : ''}: “${esc(h.text.slice(0, 80))}${h.text.length > 80 ? '…' : ''}” — ${h.results.map(r => `${r.ok ? '✅' : r.skipped ? '⏭' : '❌'} ${esc(r.label)}`).join(' ')}</p>`).join('')}</details>` : ''}
 </form>`);
         const f = $('#blastForm');
         if (!nets.length) {
@@ -72,7 +72,7 @@
             btn.disabled = true; btn.textContent = 'Sending…';
             try {
                 const r = await post({ blast: { text: f.text.value, only } });
-                const failed = r.result.results.filter(x => !x.ok);
+                const failed = r.result.results.filter(x => !x.ok && !x.skipped);
                 $('#blastOut').innerHTML = resultList(r.result.results) + (failed.length ? `<div class="row"><button type="button" class="btn" id="blastRetry">Try the failed ${failed.length === 1 ? 'one' : failed.length} again</button></div>` : '');
                 if ($('#blastRetry')) $('#blastRetry').addEventListener('click', () => send(failed.map(x => x.id)));
                 LT.toast(failed.length ? `Sent to ${r.result.results.length - failed.length} of ${r.result.results.length}.` : 'Sent to every account.', failed.length ? 'warn' : 'ok');
@@ -114,7 +114,7 @@ ${s.networks.map(n => `
   <label class="chk"><input type="checkbox" name="autoLive"${s.autoLive ? ' checked' : ''}> Post it by itself when I go live (not again within 30 minutes)</label>
   <div class="row"><button class="btn btn-primary">Save</button></div>
 </form>
-${s.history.length ? `<p class="hint">Last blast ${new Date(s.history[0].at).toLocaleString()}: ${s.history[0].results.map(r => `${r.ok ? '✅' : '❌'} ${esc(r.label)}${r.ok ? '' : ' — ' + esc(r.error)}`).join('; ')}</p>` : ''}`;
+${s.history.length ? `<p class="hint">Last blast ${new Date(s.history[0].at).toLocaleString()}: ${s.history[0].results.map(r => `${r.ok ? '✅' : r.skipped ? '⏭' : '❌'} ${esc(r.label)}${r.ok ? '' : ' — ' + esc(r.skipped || r.error)}`).join('; ')}</p>` : ''}`;
 
         const redraw = (keep) => settings(box).then(() => { if (keep) { const d = box.querySelector(`[data-net="${keep}"]`); if (d) d.open = true; } });
         for (const d of box.querySelectorAll('[data-net]')) {
