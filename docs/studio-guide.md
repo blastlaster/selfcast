@@ -339,6 +339,30 @@ guess.
 
 ---
 
+## The network
+
+The network is a list of stations, live shows first, then stations playing
+music, then ones that are offline, each with how many are listening. It only
+points people to you: they still listen, chat and call on your own server.
+Choose under **Settings → Network**:
+
+| Choice | In the list | Reachable by |
+|---|---|---|
+| **Public** | Yes, with whether you're live, what's on and the listener count | Anyone |
+| **Unlisted** | No | Anyone with your address |
+| **Private** (the default) | No, and the station never contacts the directory | Your own site and audience |
+
+Public also needs the **directory address** (the network's own site) and a
+public address for your station (a server set up with `selfcast setup`, or a
+tunnel). The section says whether you're in the list and when the directory
+last heard from you. Switch away from Public and you drop out of the list within
+a few minutes.
+
+**↪ Hand off** (next to End show, while you're live) ends your show by
+sending your listeners to another station in the network that's live right
+now: pick one, and your listener page says "Head over to …?" for the next 15
+minutes, and the chat says so too. It's there once a directory address is set.
+
 ## Blasting your socials
 
 **📢 Blast** sends one message to all your social accounts at once:

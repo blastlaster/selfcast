@@ -72,8 +72,9 @@ page* opens it again.
 5. **Video:** your YouTube channel, for the 📺 Stream button while you're live.
 6. **Music:** a folder on this computer, or songs sent from your browser
    (on a server they go to `/opt/selfcast/music`).
-7. **The network:** public, unlisted or private, for when SelfCast Studio stations
-   can find each other (not open yet; private until you choose).
+7. **The network:** public, unlisted or private. Public stations are listed in
+   the network directory, live ones first (private until you choose; see
+   Settings → Network in the [studio guide](docs/studio-guide.md#the-network)).
 
 ## Looks
 

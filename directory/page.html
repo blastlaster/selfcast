@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}}</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f5fb; --card: #fff; --ink: #1d1b26; --dim: #6b6880; --line: #e3e0ee; --live: #ff3d6e; --auto: #2f9fd8; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15141b; --card: #1f1d28; --ink: #eceaf4; --dim: #9a97ad; --line: #2e2b3a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 22px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 26px 0 8px; }
+  .st { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent, var(--line)); border-radius: 10px; padding: 12px 14px; margin: 0 0 8px; }
+  .st .main { flex: 1; min-width: 0; }
+  .st a.name { font-weight: 650; font-size: 16px; color: inherit; text-decoration: none; }
+  .st a.name:hover { text-decoration: underline; }
+  .st .what, .st .tag { color: var(--dim); font-size: 14px; overflow-wrap: anywhere; }
+  .st .what b { color: var(--ink); font-weight: 600; }
+  .pill { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; color: #fff; background: var(--dim); white-space: nowrap; }
+  .pill.live { background: var(--live); } .pill.autodj { background: var(--auto); }
+  .side { text-align: right; font-size: 13px; color: var(--dim); white-space: nowrap; }
+  .side button { margin-top: 6px; font: inherit; font-size: 12px; color: var(--dim); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+  .empty { color: var(--dim); }
+  footer { margin-top: 36px; color: var(--dim); font-size: 13px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>{{NAME}}</h1>
+  <p class="sub">Independent stations, each on its own server. Live shows first.</p>
+  <div id="list"><p class="empty">Loading…</p></div>
+  <footer>
+    This is only a list: listening, chat and calls go straight to each station.
+    Stations add themselves from their studio (Settings → Network → Public).
+    · <a href="/rules">Listing rules</a> · <a href="/api/stations">JSON</a>
+  </footer>
+</main>
+<script>
+(function () {
+  var list = document.getElementById('list');
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var HEAD = { live: 'Live now', autodj: 'Playing music', offline: 'Offline' };
+  function render(stations) {
+    list.textContent = '';
+    if (!stations.length) { list.appendChild(el('p', 'empty', 'No public stations yet.')); return; }
+    var last = '';
+    stations.forEach(function (s) {
+      if (s.state !== last) { list.appendChild(el('h2', '', HEAD[s.state] || s.state)); last = s.state; }
+      var card = el('div', 'st');
+      if (/^#[0-9a-f]{3,8}$/i.test(s.accent || '')) card.style.setProperty('--accent', s.accent);
+      var main = el('div', 'main');
+      var a = el('a', 'name', s.name); a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+      main.appendChild(a);
+      main.appendChild(document.createTextNode(' '));
+      main.appendChild(el('span', 'pill ' + s.state, s.state === 'live' ? 'Live' : s.state === 'autodj' ? 'AutoDJ' : 'Offline'));
+      var what = el('div', 'what');
+      if (s.state === 'live') { what.appendChild(el('b', '', s.show || (s.dj ? s.dj + ' is on the air' : 'On the air'))); if (s.show && s.dj) what.appendChild(document.createTextNode(' with ' + s.dj)); }
+      else if (s.state === 'autodj' && s.song) what.textContent = '♪ ' + s.song;
+      if (what.childNodes.length) main.appendChild(what);
+      var tag = [s.tagline, s.genre].filter(Boolean).join(' · ');
+      if (tag) main.appendChild(el('div', 'tag', tag));
+      card.appendChild(main);
+      var side = el('div', 'side');
+      if (typeof s.listeners === 'number') side.appendChild(el('div', '', s.listeners + ' listening'));
+      var rep = el('button', '', 'Report'); rep.type = 'button';
+      rep.onclick = function () { report(s); };
+      side.appendChild(rep);
+      card.appendChild(side);
+      list.appendChild(card);
+    });
+  }
+  function report(s) {
+    var reason = prompt('What is wrong with ' + s.name + '? (Breaks the listing rules, not a real station, …)');
+    if (!reason) return;
+    fetch('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: s.url, reason: reason }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { alert(j.ok ? 'Thanks, the directory\'s keeper will look at it.' : (j.error || 'That did not go through.')); })
+      .catch(function () { alert('That did not go through.'); });
+  }
+  function load() {
+    fetch('/api/stations').then(function (r) { return r.json(); }).then(function (j) { render(j.stations || []); })
+      .catch(function () { if (!list.querySelector('.st')) list.textContent = 'The list could not be loaded.'; });
+  }
+  load(); setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>

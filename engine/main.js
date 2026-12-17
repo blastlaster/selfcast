@@ -32,6 +32,7 @@ import { createSkips } from './skip.js';
 import { createSilenceWatch } from './silence.js';
 import { StationDJ, autodjMode } from './autodj.js';
 import { report, REPORT_URL } from './report.js';
+import { NetworkCheckin, listing } from './network.js';
 import { cleanLook } from './hall.js';
 import * as art from './art.js';
 import * as vm from './voicemail.js';
@@ -124,6 +125,10 @@ publisher.on('status', () => hub.pushAll());
 // The station's public address: the tunnel's, or its own domain (tunnel off, publicUrl set by the installer).
 const engineUrl = () => (tunnel.state === 'up' ? tunnel.url : config.tunnel.mode === 'off' ? config.tunnel.publicUrl || '' : '');
 
+/* The network: a public station tells the directory where it is, about once a minute (engine/network.js). */
+const network = new NetworkCheckin({ config, publicUrl: engineUrl, log });
+hub.onNetwork = () => network.checkin().then(() => hub.pushAll()).catch(() => {});
+
 /* The studio answers to 127.0.0.1 / localhost, and to its web address when it has one
    (config.studio.url, behind the server's password). Anything else: refused, which
    stops DNS rebinding and other sites poking the mixer. */
@@ -172,6 +177,7 @@ tv.on('status', () => hub.pushAll());
 function onStation(kind, data) {
     if (kind === 'config') return publisher.soon(engineUrl());      // name, colours, Chattable room
     if (kind === 'tv') { tv.poke(); return publisher.soon(engineUrl()); }
+    if (kind === 'live' || kind === 'offline') network.checkin().catch(() => {});   // the network list shows it within seconds
     if (kind === 'live') { social.onLive(data); return; }    // Settings → Social media: post when going live (off unless asked)
     if (kind === 'cmd') throw new Error(`Unknown command: ${data.cmd}`);
 }
@@ -351,6 +357,7 @@ function stationInfo() {
         events: publicEvents(),
         tv: tv.publicState(),
         autodj: autodjMode(config),          // 'station': this engine plays the music between shows
+        genre: st.genre || '', network: listing(config),
         panel: config.source.panelApi ? { api: config.source.panelApi, server: config.source.panelServer || 1, requests: !!config.requests.autodj } : null
     };
 }
@@ -670,6 +677,19 @@ async function route(req, res, trusted) {
     /* ---------- studio-only ---------- */
     if (!trusted) return adminOnly();
 
+    /* The network (Settings → Network): how this station is listed, and the hand-off picker's list. */
+    if (p === '/api/network' && m === 'GET') {
+        const waiting = network.waiting();
+        return json(res, 200, { listing: listing(config), directory: network.directory(), address: engineUrl(), waiting: waiting === 'not public' ? '' : waiting, state: network.state });
+    }
+    if (p === '/api/network/stations' && m === 'GET') {
+        try {
+            const me = engineUrl().replace(/\/+$/, '');
+            const all = await network.stations();
+            return json(res, 200, { stations: all.filter(s => s.url !== me) });
+        } catch (e) { return json(res, 502, { error: e.message }); }
+    }
+
     /* Report a problem: facts and the log's last lines, secrets blanked (engine/report.js). */
     if (p === '/api/report' && m === 'GET') {
         const src = source.status(), lib0 = lib.info(), tn = tunnel.status();
@@ -680,6 +700,7 @@ async function route(req, res, trusted) {
             'Music': `${lib0.count} tracks in ${lib0.folders.length} folder(s)`,
             'Tunnel': config.tunnel.mode === 'off' ? 'off' : `${config.tunnel.mode}, ${tn.state || '?'}`,
             'Listener site': (config.site && config.site.mode) || 'own',
+            'Network': listing(config) + (listing(config) === 'public' ? ` → ${network.directory() || 'no directory set'}${network.state.listed ? ', listed' : network.state.error ? ', ' + network.state.error : ''}` : ''),
             'Listeners now': hub.listenerCount()
         }) });
     }
@@ -779,6 +800,7 @@ async function route(req, res, trusted) {
         try { changed = applySetup(await readJson(req)); } catch (e) { return json(res, 400, { error: e.message }); }
         if (changed.video) onStation('tv', {});
         else if (changed.station || changed.site || changed.chat) onStation('config', {});
+        if (changed.network) hub.onNetwork();
         hub.pushAll();
         return json(res, 200, setupState());
     }
@@ -1004,6 +1026,7 @@ studioServer.listen(config.ports.studio, '127.0.0.1', () => {
         if (config.tunnel.mode !== 'off' && !args.has('--no-tunnel')) tunnel.start(config.tunnel, config.ports.public);
         tunnel.on('status', (s) => { if (s.state === 'up') console.log(`  Tunnel   ${s.url}`); });
         lib.scan().then(() => { hub.pushAll(); stationDj.start(); });
+        network.start();
         pollStats();
         if (!process.env.LT_NO_EMOTE_SEED) emotes.seed(() => hub.pushAll()).catch(() => {});      // tests: no downloads
         tv.start();
@@ -1021,6 +1044,7 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
         leaving = true;
         console.log('\n  Shutting down…');
         stationDj.stop();
+        network.stop();
         source.stop();
         recorder.stop();
         tunnel.stop();

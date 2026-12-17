@@ -42,6 +42,7 @@ import { TvRequests } from './tv-requests.js';
 import { Hall, NAME_COLORS, FX, FX_MODES, cleanLook, roomDelay } from './hall.js';
 import { chatCommand, mentionedAway, IGNORE_MAX } from './chat-commands.js';
 import { autodjMode } from './autodj.js';
+import { listing, cleanOrigin } from './network.js';
 const AUTO_AFK_MS = 10 * 60e3;         // this long idle in the Hall: marked away (/afk)
 
 /* Pinned messages: a few notes kept at the top of the chat, written or
@@ -344,6 +345,8 @@ export class Hub {
             autodj: this.autodj,
             // Nobody live and nothing to play: the listener page says the station is offline.
             offAir: !this.live.on && !!(this.offAirNow && this.offAirNow()),
+            // The end of a show sent listeners to another station: "Head over to X?" for 15 minutes.
+            handoff: !this.live.on && this.handoff && Date.now() - this.handoff.at < 15 * 60e3 ? { name: this.handoff.name, url: this.handoff.url } : null,
             // The booth is part of a live show; during AutoDJ there is nobody to answer.
             callsOpen: !!(config.calls.open && this.studio && this.live.on),
             listeners: this.listenerCount(),
@@ -357,6 +360,8 @@ export class Hub {
                 events: publicEvents(),
                 tv: this.tvPublic ? this.tvPublic() : null,
                 autodj: autodjMode(config),
+                genre: st.genre || '',
+                network: listing(config),        // the network directory lists the station only when this says 'public'
                 // Off air, listener pages talk to the hosting panel directly.
                 panel: config.source.panelApi ? { api: config.source.panelApi, server: config.source.panelServer || 1, requests: !!config.requests.autodj } : null
             },
@@ -748,6 +753,7 @@ export class Hub {
                     break;
                 }
                 this.live = { on: true, by: cleanName(a.dj || who, who), since: Date.now(), show: cleanText(a.show, 80) };
+                this.handoff = null;
                 // A studio that encodes its own way (the phone app: 96 kbps mono) says so; the
                 // stream's headers and the recording's clock must match what it sends.
                 if ([64, 96, 128, 160, 192].includes(Number(a.kbps))) this.live.fmt = { bitrate: Number(a.kbps), channels: Number(a.channels) === 1 ? 1 : 2 };
@@ -774,13 +780,15 @@ export class Hub {
                 }
                 if (cmd === 'live.cancel') break;
                 this.live = { on: false, by: '', since: 0, show: '' };
+                // Hand-off: the show ends by pointing listeners at another station (picked from the network).
+                this.handoff = a.handoff && cleanOrigin(a.handoff.url) ? { name: cleanText(a.handoff.name, 60) || cleanOrigin(a.handoff.url), url: cleanOrigin(a.handoff.url), at: Date.now() } : null;
                 // The station's own AutoDJ carries on over the same connection (engine/autodj.js).
                 if (!(this.keepSource && this.keepSource())) this.source.stop();
                 this.source.format = null;
                 // …and ends with it.
                 this.recorder.stop();
                 this.toStudio({ t: 'encoder', on: this.encoderWanted() });
-                this.systemChat('Back to AutoDJ.');
+                this.systemChat(this.handoff ? `That's the show. Head over to ${this.handoff.name}: ${this.handoff.url}` : 'Back to AutoDJ.');
                 log('live', 'END SHOW - back to AutoDJ', { by: who });
                 this.saveSession();
                 this.onStation('offline', {});
@@ -1056,6 +1064,12 @@ export class Hub {
                     const v = a.voicemail;
                     if ('enabled' in v) config.voicemail.enabled = !!v.enabled;
                     if ('perHour' in v) config.voicemail.perHour = Math.max(1, Math.min(30, Number(v.perHour) || 3));
+                }
+                if (a.network && typeof a.network === 'object') {
+                    config.network = config.network || { listing: 'private', directory: '' };
+                    if (['public', 'unlisted', 'private'].includes(a.network.listing)) config.network.listing = a.network.listing;
+                    if ('directory' in a.network) config.network.directory = cleanOrigin(a.network.directory);
+                    if (this.onNetwork) this.onNetwork();
                 }
                 if (a.autodj && ['auto', 'station', 'panel'].includes(a.autodj.play)) config.autodj = { ...(config.autodj || {}), play: a.autodj.play };
                 if (a.skips && 'on' in a.skips) config.skips.on = !!a.skips.on;

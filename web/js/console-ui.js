@@ -62,6 +62,7 @@
   <div class="bar-actions">
     <input id="showName" class="show-name" placeholder="Show title (optional)" maxlength="80" autocomplete="off">
     <button id="goLive" class="btn btn-live">Go live</button>
+    <button id="handoffBtn" class="btn" hidden title="End the show and send your listeners to another live station in the network">↪ Hand off</button>
     <button id="recBtn" class="btn btn-rec" title="Record the show"><span class="rec-dot"></span><span id="recLabel">Rec</span></button>
     <button id="clipBtn" class="btn" title="Drop a clip marker in the recording (K)">✂ Clip</button>
     <button id="pingBtn" class="btn" title="Send a live alert to everyone who asked for one">📣 Ping</button>
@@ -351,6 +352,7 @@
         $('#recBtn').addEventListener('click', () => cmd(S && S.rec.active ? 'rec.stop' : 'rec.start', { show: $('#showName').value }));
         $('#clipBtn').addEventListener('click', clip);
         $('#pingBtn').addEventListener('click', pingDialog);
+        $('#handoffBtn').addEventListener('click', () => LT.Network && LT.Network.handoff());
         if ($('#blastBtn')) $('#blastBtn').addEventListener('click', () => LT.Social && LT.Social.open());
         $('#micBtn').addEventListener('click', () => cmd('mix.muteHost'));
         if ($('#settingsBtn')) $('#settingsBtn').addEventListener('click', () => LT.Settings.open(S));
@@ -1593,6 +1595,8 @@ ${/127\.0\.0\.1|localhost/.test(base) ? '<p class="warn">The tunnel is not up, s
             gl.classList.remove('armed');
         }
         gl.classList.toggle('is-live', live);
+        // Hand off: only for a live show on a station that has a network directory set.
+        $('#handoffBtn').hidden = !live || !(S.config && S.config.network && S.config.network.directory);
         gl.disabled = !S.studioOnline;
 
         const rb = $('#recBtn');

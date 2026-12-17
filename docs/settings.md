@@ -86,7 +86,8 @@ settings above and these:
 |---|---|---|---|
 | Finished | `setup.done`, `setup.at` | `false`, `0` | The welcome page shows until it's finished or skipped |
 | Where listeners find the station | `site.mode` | `own` | `own` (the station's page), `existing` (your site, at `station.url`) or `neocities` |
-| The network | `network.listing` | `private` | `public`, `unlisted` or `private`. The network of stations isn't open yet; nothing is listed anywhere |
+| The network | `network.listing` | `private` | `public`, `unlisted` or `private` (also under Settings → Network) |
+| Network directory | `network.directory` | *(empty)* | The directory's address, `https://…`. A public station checks in with it about once a minute |
 
 ---
 

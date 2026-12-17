@@ -46,8 +46,9 @@ const DEFAULTS = {
     // Where listeners find the station: own (the engine's listener page), existing
     // (the creator's own site, station.url, with a link or an embed), neocities (publish.neocities).
     site: { mode: 'own' },
-    // The network of stations (Phase 3): public (listed), unlisted (by link only), private (not in it).
-    network: { listing: 'private' },
+    // The network of stations: public (listed), unlisted (by link only), private (never contacts the
+    // directory). directory: the network directory's address (engine/network.js, directory/server.mjs).
+    network: { listing: 'private', directory: '' },
     source: {
         type: 'shoutcast1',      // shoutcast1 | shoutcast2 | icecast
         host: '',

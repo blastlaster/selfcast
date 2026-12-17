@@ -290,7 +290,7 @@ ${S.server ? '' : `<label>A music folder <input name="folder" placeholder="${nav
     function drawNetwork() {
         const n = S.network;
         const opt = (v, label, hint) => `<label class="fr-opt"><input type="radio" name="network" value="${v}"${n === v ? ' checked' : ''}> <span><b>${label}</b><span class="hint">${hint}</span></span></label>`;
-        return `<p>SelfCast Studio stations will be able to find each other: a list of stations in the apps, live ones first. It isn't open yet; this is your choice for when it is.</p>
+        return `<p>SelfCast Studio stations can find each other: a list of public stations, live ones first. The list only points people to your station; they still listen to you directly. You can change this any time under Settings → Network.</p>
 ${opt('public', 'Public', 'In the list, for anyone to find.')}
 ${opt('unlisted', 'Unlisted', 'Not in the list. People you give the link to can still tune in.')}
 ${opt('private', 'Private', 'Not part of the network at all.')}`;

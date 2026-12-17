@@ -1104,3 +1104,34 @@ test('more chat commands: /me, /roll and /fortune go to everyone marked; /ignore
     await b.wait(x => x.t === 'chat' && x.msg.mine && /Walk into The Hall first, then \/67 /.test(x.msg.text));
     a.close(); b.close();
 });
+
+test('network: listing in the status, and a show that hands its listeners on', async () => {
+    const studio = studioWs(); await studio.open();
+    await studio.wait(x => x.t === 'control');
+    let status = await (await fetch(PUBLIC + '/api/status')).json();
+    assert.equal(status.station.network, 'private');
+    cmd(studio, 'station.update', { network: { listing: 'unlisted', directory: 'https://dir.example.org/some/path' } });
+    await studio.wait(x => x.t === 'control' && x.state.config.network.listing === 'unlisted');
+    status = await (await fetch(PUBLIC + '/api/status')).json();
+    assert.equal(status.station.network, 'unlisted');
+    const net = await (await fetch(STUDIO + '/api/network')).json();
+    assert.equal(net.directory, 'https://dir.example.org');
+    assert.equal((await fetch(PUBLIC + '/api/network')).status >= 400, true);       // studio only
+
+    cmd(studio, 'live.start', { show: 'Hand-off test' });
+    await studio.wait(x => x.t === 'control' && x.state.live && x.state.live.on);
+    cmd(studio, 'live.stop', { handoff: { name: 'Next FM', url: 'https://next.example.org/listen' } });
+    await studio.wait(x => x.t === 'control' && !x.state.live.on);
+    status = await (await fetch(PUBLIC + '/api/status')).json();
+    assert.deepEqual(status.handoff, { name: 'Next FM', url: 'https://next.example.org' });
+
+    // A bad address is ignored; going live again clears it.
+    cmd(studio, 'live.start', {});
+    await studio.wait(x => x.t === 'control' && x.state.live && x.state.live.on);
+    cmd(studio, 'live.stop', { handoff: { name: 'x', url: 'javascript:alert(1)' } });
+    await studio.wait(x => x.t === 'control' && !x.state.live.on);
+    status = await (await fetch(PUBLIC + '/api/status')).json();
+    assert.equal(status.handoff, null);
+    cmd(studio, 'station.update', { network: { listing: 'private', directory: '' } });
+    studio.close();
+});

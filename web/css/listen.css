@@ -31,6 +31,10 @@ button, input { font: inherit; color: inherit; }
 @keyframes pulse { 50% { opacity: .45; } }
 
 .now { margin: 14px 0 6px; min-height: 3em; }
+/* The show ended by sending listeners to another station in the network. */
+.handoff { display: block; margin: 4px 0 10px; padding: 9px 12px; border-radius: 10px; background: var(--sk-accent, #ff3d6e); color: #fff; font-weight: 650; text-decoration: none; }
+.handoff[hidden] { display: none; }
+.handoff:hover { filter: brightness(1.08); }
 .now-main { font-weight: 650; font-size: 1.05rem; }
 .now-sub, .onair { font-size: .88rem; color: var(--dim); }
 

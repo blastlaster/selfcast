@@ -450,6 +450,14 @@
 
         var n = live ? status.listeners : (a && typeof a.listeners === 'number' ? a.listeners : (status ? status.listeners : null));
         $('count').textContent = typeof n === 'number' && !offline ? n + ' listening' : '';
+
+        // The last show handed its listeners on to another station in the network.
+        var ho = !onAir && status && status.handoff, hoEl = $('handoff');
+        if (ho && /^https?:\/\//.test(ho.url)) {
+            hoEl.href = ho.url;
+            hoEl.textContent = 'The show is over. Head over to ' + ho.name + '? →';
+            hoEl.hidden = false;
+        } else hoEl.hidden = true;
         lastCount = n;
 
         renderPlayed(live ? (status.history || []) : (a ? a.recent : []));

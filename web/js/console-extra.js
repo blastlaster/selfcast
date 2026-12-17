@@ -607,6 +607,11 @@ ${tvReqControls(S.tvReq)}
   </div>
 </details>
 
+<details class="set" id="netSet">
+  <summary>Network <span class="hint">${esc(((S.config && S.config.network && S.config.network.listing) || 'private').replace(/^./, c => c.toUpperCase()))}</span></summary>
+  <div id="netBox" class="form"><p class="hint">Loading…</p></div>
+</details>
+
 <details class="set" id="socialSet">
   <summary>Social media <span class="hint">📢 Blast</span></summary>
   <div id="socialBox" class="form"><p class="hint">Loading…</p></div>
@@ -629,6 +634,7 @@ ${tvReqControls(S.tvReq)}
             linksEditor($('#lkBox'));
             $('#reportBtn').addEventListener('click', reportProblem);
             if (LT.Social) LT.Social.settings($('#socialBox'));
+            if (LT.Network) LT.Network.settings($('#netBox'));
             const srcForm = $('#srcForm');
             const showType = () => {
                 srcForm.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== srcForm.type.value; });
