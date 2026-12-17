@@ -38,6 +38,7 @@ import * as vm from './voicemail.js';
 import * as daw from './daw.js';
 import { Tunnel, install as installTunnel, findTool } from './tunnel.js';
 import { Publisher, settings as publishSettings, saveSettings as savePublish, checkKey } from './publish.js';
+import * as social from './social.js';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { log } from './log.js';
 import * as emotes from './emotes.js';
@@ -171,6 +172,7 @@ tv.on('status', () => hub.pushAll());
 function onStation(kind, data) {
     if (kind === 'config') return publisher.soon(engineUrl());      // name, colours, Chattable room
     if (kind === 'tv') { tv.poke(); return publisher.soon(engineUrl()); }
+    if (kind === 'live') { social.onLive(data); return; }    // Settings → Social media: post when going live (off unless asked)
     if (kind === 'cmd') throw new Error(`Unknown command: ${data.cmd}`);
 }
 
@@ -824,6 +826,12 @@ async function route(req, res, trusted) {
         if (!b.import && ps.key) publisher.soon(engineUrl(), 500);
         hub.pushAll();
         return json(res, 200, { extras: extras.get(), from, publishing: !!ps.key });
+    }
+    // Settings → Social media and 📢 Blast: the account keys are set and used only at the host PC.
+    if (p === '/api/social') {
+        if (!trusted) return adminOnly();
+        const r = await social.api(m, m === 'POST' ? await readJson(req) : null);
+        return json(res, r.code, r.body);
     }
     if (p === '/api/publish' && m === 'POST') {
         // The key unlocks the whole site: it is set and used only at the host PC.

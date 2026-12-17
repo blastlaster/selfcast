@@ -90,7 +90,7 @@ you've backed up the station.**
 
 | Path | What |
 |---|---|
-| `config.json` | Every setting ([the settings reference](settings.md)), passwords included. Readable by the owner only |
+| `config.json` | Every setting ([the settings reference](settings.md)), passwords and social media keys included. Readable by the owner only |
 | `turn.json` | The call relay's address and secret |
 | `recordings/` | Show recordings, with their `.labels.txt`, `.songs.json` and `.songs.txt` |
 | `recordings/calls/` | Calls recorded on their own |
@@ -102,6 +102,7 @@ you've backed up the station.**
 | `extras.json` | The listener page's Links |
 | `library-index.json`, `library-tags.json` | The music library's index |
 | `publish.json` | What was last uploaded to Neocities |
+| `social-history.json` | The last 30 📢 Blasts and what each network answered |
 | `session.json`, `studio-prefs.json` | The studio's layout and where a show was, for picking up after a restart |
 
 ## When something fails

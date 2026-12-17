@@ -14,7 +14,7 @@ one is saved, and never sends them to a browser.
 **Sections:** [Broadcast server](#broadcast-server) · [Station](#station) ·
 [Welcome page, site and network](#welcome-page-site-and-network) ·
 [Requests](#requests) · [Calls](#calls) · [Voicemail](#voicemail) ·
-[Alerts](#alerts) · [The Hall](#the-hall) · [Video stream](#video-stream-youtube) ·
+[Alerts](#alerts) · [Social media](#social-media) · [The Hall](#the-hall) · [Video stream](#video-stream-youtube) ·
 [Chat](#chat) · [Music folders](#music-folders) · [DJs](#djs) ·
 [Sharing, tunnel and publishing](#sharing-tunnel-and-publishing) ·
 [The studio's address and ports](#the-studios-address-and-ports) ·
@@ -142,6 +142,37 @@ Settings → **Alerts**, for the **📣 Ping** button.
 | Tapping an alert opens | `url` | empty | Empty: the station's website (`station.url`) |
 | ntfy topic | `ntfyTopic` | empty | Topics on ntfy.sh are public: pick one nobody would guess |
 | ntfy server | `ntfyServer` | `https://ntfy.sh` | Your own ntfy server, if you run one |
+
+---
+
+## Social media
+
+Settings → **Social media**, for the **📢 Blast** button. Each account is
+connected once: paste its keys and press **Connect**. The station checks
+them by reading the account (nothing is posted), keeps them in
+`data/config.json` under `social.accounts` 🔒, and from then on the studio
+only shows "connected as …". **Disconnect** deletes the keys.
+
+| Network | What to paste | Where it comes from |
+|---|---|---|
+| Discord | Webhook link 🔒 | The channel's settings (⚙) → Integrations → Webhooks → New Webhook → Copy Webhook URL. Posts never ping @everyone or roles |
+| Bluesky | Handle, app password 🔒, server (optional) | Bluesky: Settings → Privacy and security → App passwords → Add. Never your account password (it's refused). Server: only for your own PDS; default `https://bsky.social` |
+| Mastodon | Server, access token 🔒 | On your server: Preferences → Development → New application, scopes `write:statuses` and `read:accounts`, then "Your access token". The server's own character limit is read when you connect |
+| Telegram | Bot token 🔒, channel or group | Make a bot with @BotFather (`/newbot`). Add it to the channel or group as an admin that can post. The channel is `@name`, or the chat's number (`-100…`) for a private one |
+| Facebook Page | Page ID, Page access token 🔒 | A Page you manage, not a personal profile. Make an app at developers.facebook.com; in the Graph API Explorer get a Page access token with `pages_manage_posts` and `pages_read_engagement`, and extend it to a long-lived one in the Access Token Debugger. Page ID: the Page's About → Page transparency |
+| X | API key, API key secret, access token, access token secret 🔒 | developer.x.com (the free plan can post): a project and app with User authentication set to **Read and write**, then Keys and tokens. Generate the access token *after* setting Read and write |
+
+Instagram isn't offered: it only takes posts with a picture, from a
+Business account through an app Meta has reviewed.
+
+| Setting | Key (`social.`) | Default | Notes |
+|---|---|---|---|
+| Message to start from | `template` | `🔴 {host} is live on {station}! {show}` / `Listen: {url}` | `{url}`: Alerts' "Tapping an alert opens", else the station's website, else the tunnel address. An empty word's leftovers are tidied away |
+| Post it by itself when I go live | `autoLive` | off | At most once every 30 minutes |
+| Ticked in 📢 Blast by default | `accounts.<network>.on` | on | Per account; unticked ones are also left out of the automatic post |
+
+What each blast did is kept in `data/social-history.json` (the last 30), and
+in the log.
 
 ---
 

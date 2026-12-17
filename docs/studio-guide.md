@@ -11,7 +11,8 @@ setting is listed in [the settings reference](settings.md).
 [Sound](#sound) · [Tracks](#tracks-make-music-on-air) ·
 [When something goes wrong](#when-something-goes-wrong-on-air) ·
 [Chat](#chat) · [The LED sign and Current Events](#the-led-sign-and-current-events) ·
-[Pinging listeners](#pinging-listeners) · [The Hall](#the-hall) ·
+[Pinging listeners](#pinging-listeners) ·
+[Blasting your socials](#blasting-your-socials) · [The Hall](#the-hall) ·
 [The video channel](#the-video-channel) · [Off air](#off-air) ·
 [Recordings and the show log](#recordings-and-the-show-log) ·
 [Your site](#putting-it-on-your-site) · [Other DJs](#other-djs)
@@ -335,6 +336,33 @@ The easiest way for listeners to get pings is [ntfy](https://ntfy.sh): set a
 topic under Settings → Alerts, and people install the free ntfy app and
 subscribe to it. Topics on ntfy.sh are public, so pick a name nobody would
 guess.
+
+---
+
+## Blasting your socials
+
+**📢 Blast** sends one message to all your social accounts at once:
+Discord, Bluesky, Mastodon (and servers like it), Telegram, a Facebook Page
+and X. Connect them first under Settings → Social media (see the
+[settings reference](settings.md#social-media) for where each key comes
+from).
+
+The message starts from your template, filled in with the station, your
+on-air name, the show title and your site's link; edit it as you like. Tick
+the accounts it should go to (each shows how long the message is against
+that network's limit) and press **Send to all**. A message too long for one
+network is shortened there with "…", keeping the link at the end.
+
+You get a line per network: ✅ with a link to the post, or ❌ with the
+reason in plain words (a revoked key, a deleted channel, too many posts).
+One failing never stops the others. **Try the failed … again** resends
+only those. A network that took a post in the last 30 seconds refuses the
+same press twice. The last few blasts are listed at the bottom of the
+dialog.
+
+To post by itself when you go live, tick **Post it by itself when I go
+live** in Settings → Social media. It posts the template, at most once every
+30 minutes, so a dropped connection that comes back doesn't post again.
 
 ---
 
