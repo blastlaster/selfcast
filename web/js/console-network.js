@@ -41,6 +41,7 @@ ${n.directory ? `<div class="form" id="boardBox">
         ? `<p class="hint">✅ You're on the board.</p><div class="row wrap"><button type="button" class="btn btn-primary" id="boardOpen">Open the board</button><button type="button" class="btn" id="boardJoin" title="A new key, e.g. after moving the station">Join again</button></div>`
         : `<div class="row"><button type="button" class="btn btn-primary" id="boardJoin">Join the creators' board</button></div>`}
   <p class="hint" id="boardMsg"></p>
+  <p class="hint">How-tos and every setting: <a href="${esc(n.directory)}/wiki" target="_blank" rel="noopener">the wiki</a>.</p>
 </div>` : ''}`;
         $('#netForm').addEventListener('submit', (e) => {
             e.preventDefault();

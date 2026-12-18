@@ -27,6 +27,10 @@
      BOARD_KEEPERS         station addresses that moderate the creators' board
                            (board.mjs), separated by spaces or commas
      BOARD_THREAD_LEVEL    the level that unlocks starting threads (default 4)
+     WIKI_ROOT             the folder holding README.md and docs/ for the wiki
+                           (wiki.mjs; default: this repo)
+     WIKI_EDIT_URL         where "Suggest an edit" goes, + the file's path
+                           (e.g. https://github.com/<org>/selfcast/edit/master)
 */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -44,6 +48,7 @@ const OFFLINE_AFTER_MS = 10 * 60e3;                               // no good rea
 export { privateAddress, stationOrigin, limiter, publicHost } from './common.mjs';
 import { stationOrigin, limiter, publicHost } from './common.mjs';
 import { Board, boardHandler } from './board.mjs';
+import { Wiki, wikiHandler } from './wiki.mjs';
 
 /* ---------- the directory ---------- */
 
@@ -169,7 +174,8 @@ export class Directory {
 const PAGE = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'page.html'), 'utf8');
 const RULES = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'rules.html'), 'utf8');
 
-export function createServer(dir, { trustProxy = false, board = null } = {}) {
+export function createServer(dir, { trustProxy = false, board = null, wiki = null } = {}) {
+    const wikiH = wiki ? wikiHandler(wiki, { name: NAME }) : null;
     const boardH = board ? boardHandler(board, { trustProxy, secureCookie: trustProxy, name: NAME }) : null;
     const perIp = limiter(30, 60e3), perStation = limiter(3, 60e3), reports = limiter(5, 3600e3);
     const ipOf = (req) => (trustProxy && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
@@ -213,6 +219,7 @@ export function createServer(dir, { trustProxy = false, board = null } = {}) {
                 return send(res, 200, { ok: true });
             }
             if (boardH && await boardH(req, res, u)) return;
+            if (wikiH && await wikiH(req, res, u)) return;
             if (p === '/health') return send(res, 200, { ok: true, stations: dir.stations.size });
             if (p === '/rules' && m === 'GET') return send(res, 200, RULES.replaceAll('{{NAME}}', esc(NAME)), 'text/html; charset=utf-8', html);
             if (p === '/' && m === 'GET') return send(res, 200, PAGE.replaceAll('{{NAME}}', esc(NAME)), 'text/html; charset=utf-8', html);
@@ -232,7 +239,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const port = Number(env.DIRECTORY_PORT) || 7800, host = env.DIRECTORY_HOST || '127.0.0.1';
     const board = new Board({ dataDir: dir.dataDir, allowLocal: dir.allowLocal,
         keepers: String(env.BOARD_KEEPERS || '').split(/[\s,]+/).filter(Boolean), threadLevel: Number(env.BOARD_THREAD_LEVEL) || 4 });
-    createServer(dir, { trustProxy: env.DIRECTORY_TRUST_PROXY === '1', board }).listen(port, host, () =>
+    const wiki = new Wiki({ root: env.WIKI_ROOT ? path.resolve(env.WIKI_ROOT) : undefined, editUrl: env.WIKI_EDIT_URL || '' });
+    createServer(dir, { trustProxy: env.DIRECTORY_TRUST_PROXY === '1', board, wiki }).listen(port, host, () =>
         console.log(`${NAME} directory on http://${host}:${port} · data in ${dir.dataDir} · ${dir.stations.size} station(s)`));
     const tick = () => dir.sweep().catch(e => console.error('sweep:', e.message));
     setInterval(tick, 60e3);

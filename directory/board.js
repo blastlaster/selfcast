@@ -4,6 +4,34 @@
     'use strict';
     var main = document.getElementById('main');
     var ME = null, SECTIONS = [], THREAD_LEVEL = 4, KEEPER = false;
+    var WIKI = {};          // "page#section" → "Page › Section", for wiki links in posts
+
+    /* ---------- the wiki (wiki.mjs, at /wiki on this server) ---------- */
+    function loadWiki() {
+        return fetch('/wiki/api/titles').then(function (r) { return r.json(); }).then(function (j) { WIKI = j.titles || {}; }).catch(function () {});
+    }
+    function wikiSearch(q, n) {
+        return fetch('/wiki/api/search?n=' + (n || 5) + '&q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (j) { return j.results || []; }).catch(function () { return []; });
+    }
+    /** A wiki link in a post: [[page#section]], or this server's /wiki/… address. */
+    function wikiLink(key) {
+        var title = WIKI[key] || WIKI[key.split('#')[0]];
+        if (!title) return null;
+        var parts = key.split('#');
+        return el('a', { class: 'wiki', href: '/wiki/' + parts[0] + (parts[1] ? '#' + parts[1] : ''), target: '_blank', rel: 'noopener', title: 'Open in the wiki', text: '📖 ' + title });
+    }
+    /** A list of wiki sections; `pick` gives each a button (e.g. Insert). */
+    function wikiHits(hits, pick) {
+        var box = el('div', { class: 'wiki-hits' });
+        hits.forEach(function (h) {
+            box.appendChild(el('div', { class: 'hit' }, [
+                el('a', { href: '/wiki/' + h.page + '#' + h.id, target: '_blank', rel: 'noopener', text: '📖 ' + h.title }),
+                el('span', { class: 'dim', text: h.pageTitle + ' — ' + h.snippet }),
+                pick ? el('button', { class: 'link', text: pick.label, onclick: function () { pick.fn(h); } }) : null
+            ]));
+        });
+        return box;
+    }
 
     /* ---------- helpers ---------- */
     function el(tag, attrs, kids) {
@@ -53,13 +81,18 @@
             if (i) out.appendChild(document.createTextNode('\n'));
             var holder = /^>(?!>\d)/.test(ln) ? el('span', { class: 'gt' }) : out;
             if (holder !== out) out.appendChild(holder);
-            var re = /(>>\d{1,9})|(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g, last = 0, m;
+            var re = /(>>\d{1,9})|(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])|\[\[([\w-]+(?:#[\w-]+)?)\]\]/g, last = 0, m;
             while ((m = re.exec(ln))) {
                 if (m.index > last) holder.appendChild(document.createTextNode(ln.slice(last, m.index)));
                 if (m[1]) {
                     var n = m[1].slice(2);
                     holder.appendChild(el('a', { class: 'q', href: '#p' + n, 'data-q': n, text: m[1], onclick: jumpTo }));
-                } else holder.appendChild(el('a', { href: m[2], target: '_blank', rel: 'noopener noreferrer nofollow', text: m[2] }));
+                } else if (m[3]) {
+                    holder.appendChild(wikiLink(m[3]) || document.createTextNode(m[0]));
+                } else {
+                    var w = m[2].indexOf(location.origin + '/wiki/') === 0 ? wikiLink(m[2].slice(location.origin.length + 6).replace(/\/(?=#|$)/, '')) : null;
+                    holder.appendChild(w || el('a', { href: m[2], target: '_blank', rel: 'noopener noreferrer nofollow', text: m[2] }));
+                }
                 last = re.lastIndex;
             }
             if (last < ln.length) holder.appendChild(document.createTextNode(ln.slice(last)));
@@ -75,7 +108,7 @@
     function start() {
         var m = /[#&]login=([\w-]+)/.exec(location.hash);
         var go = m ? api('session', { token: m[1] }).then(function () { history.replaceState(null, '', location.pathname + '#/'); }) : Promise.resolve();
-        go.catch(function (e) { show(error(e)); throw e; }).then(loadMe).then(route);
+        go.catch(function (e) { show(error(e)); throw e; }).then(function () { return Promise.all([loadMe(), loadWiki()]); }).then(route);
     }
     function loadMe() {
         return api('me').then(function (j) {
@@ -90,7 +123,8 @@
             el('h1', { text: 'For station owners' }),
             el('p', { text: 'This is where people who run SelfCast stations find each other: collabs, guest spots, promo swaps, and help.' }),
             el('p', { text: 'To come in, open your studio and go to Settings → Network → Creators\' board. Press Join (once), then Open the board. Your station is your account: there\'s no password.' }),
-            el('p', { class: 'dim small', text: 'Already joined? Press Open the board in your studio again; the sign-in link works once, for two minutes.' })
+            el('p', { class: 'dim small', text: 'Already joined? Press Open the board in your studio again; the sign-in link works once, for two minutes.' }),
+            el('p', null, ['Looking for how something works? ', el('a', { href: '/wiki', text: 'The wiki' }), ' is open to everyone.'])
         ]));
     }
 
@@ -166,9 +200,28 @@
                     api('threads/' + t.id + '/reply', { text: ta.value }).then(function (r) { return loadMe().then(function () { route(); setTimeout(function () { var p = document.getElementById('p' + r.no); p && p.scrollIntoView({ block: 'center' }); }, 50); }); })
                         .catch(function (e) { err.textContent = e.message; btn.disabled = false; });
                 } });
-                form = el('div', { class: 'card' }, [ta, el('div', { class: 'row', style: 'margin-top:8px' }, [btn, el('span', { class: 'dim small', text: 'A real reply (12+ characters) earns 10 XP; being quoted earns 5.' })]), err]);
+                var wq = el('input', { type: 'search', placeholder: '📖 Search the wiki to link an answer…' }), wbox = el('div'), wt;
+                wq.addEventListener('input', function () {
+                    clearTimeout(wt);
+                    wt = setTimeout(function () {
+                        if (wq.value.trim().length < 3) { wbox.textContent = ''; return; }
+                        wikiSearch(wq.value, 5).then(function (hits) {
+                            wbox.textContent = '';
+                            wbox.appendChild(hits.length ? wikiHits(hits, { label: 'Insert', fn: function (h) {
+                                ta.value += (ta.value && !/\s$/.test(ta.value) ? '\n' : '') + '[[' + h.page + '#' + h.id + ']]\n'; ta.focus();
+                            } }) : el('p', { class: 'dim small', text: 'Nothing in the wiki for that.' }));
+                        });
+                    }, 250);
+                });
+                form = el('div', { class: 'card' }, [ta, el('div', { class: 'row', style: 'margin-top:8px' }, [btn, el('span', { class: 'dim small', text: 'A real reply (12+ characters) earns 10 XP; being quoted earns 5.' })]), err,
+                    el('div', { style: 'margin-top:10px' }, [wq, wbox])]);
             }
-            show(head, keeperBar, posts, form);
+            var fromWiki = null;
+            if (t.section === 'help') {
+                fromWiki = el('div', { class: 'card' }, [el('div', { class: 'small dim', text: 'From the wiki — these may answer it:' })]);
+                wikiSearch(t.title, 3).then(function (hits) { hits.length ? fromWiki.appendChild(wikiHits(hits)) : fromWiki.remove(); });
+            }
+            show(head, keeperBar, fromWiki, posts, form);
             var m = /#p(\d+)/.exec(location.hash); if (m) { var p = document.getElementById('p' + m[1]); p && p.scrollIntoView(); }
         }).catch(function (e) { show(error(e)); });
     }
@@ -191,8 +244,21 @@
             api('threads', { section: sel.value, title: title.value, text: text.value }).then(function (r) { return loadMe().then(function () { location.hash = '#/t/' + r.id; }); })
                 .catch(function (e) { err.textContent = e.message; btn.disabled = false; });
         } });
+        var sugg = el('div'), st;
+        var suggest = function () {
+            clearTimeout(st);
+            st = setTimeout(function () {
+                var q = title.value + ' ' + text.value.slice(0, 300);
+                if (title.value.trim().length < 4) { sugg.textContent = ''; return; }
+                wikiSearch(q, 3).then(function (hits) {
+                    sugg.textContent = '';
+                    if (hits.length) { sugg.appendChild(el('div', { class: 'small dim', text: 'The wiki may already answer this:' })); sugg.appendChild(wikiHits(hits)); }
+                });
+            }, 350);
+        };
+        title.addEventListener('input', suggest); text.addEventListener('input', suggest);
         show(el('h1', { text: 'New thread' }), el('div', { class: 'card' }, [
-            el('label', null, [el('span', { text: 'Section' }), sel]), el('label', null, [el('span', { text: 'Title' }), title]),
+            el('label', null, [el('span', { text: 'Section' }), sel]), el('label', null, [el('span', { text: 'Title' }), title]), sugg,
             el('label', null, [el('span', { text: 'First post' }), text]), btn, err]));
         title.focus();
     }

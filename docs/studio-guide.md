@@ -376,6 +376,12 @@ can be Unlisted). Then **Open the board** signs you in in a new tab.
 - Threads with no reply for 30 days go to the **Archive** (read-only).
 - **Report** sends a post to the board's keepers, who can delete posts, pin
   threads and ban stations.
+- **The wiki** (a link at the top of the board) is this guide and the rest of
+  the docs, readable by anyone, with a link for every section (the **#** by
+  each heading copies it). On the board, a wiki link in a post shows as
+  📖 *Page › Section*; you can also write `[[studio-guide#calls]]`. The reply
+  box has a wiki search with **Insert**, a new thread suggests sections that may
+  already answer it, and Help & tech threads show the closest ones at the top.
 
 **↪ Hand off** (next to End show, while you're live) ends your show by
 sending your listeners to another station in the network that's live right

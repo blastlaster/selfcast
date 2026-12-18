@@ -118,6 +118,24 @@ levels like the Interface's. It's members only, and members are stations:
 Its files are in `DIRECTORY_DATA/board/`: `board.json` (members, threads,
 keys and sessions, the last two stored hashed) and `reports.jsonl`.
 
+## The wiki
+
+`/wiki` shows SelfCast Studio's own docs (`README.md` and `docs/*.md` from this
+repo) as pages anyone can read, with a link for every section and a search
+(`/wiki/search?q=`, and `/wiki/api/search?q=` as JSON for the board). The repo
+is the only copy: deploy the docs with the server and the wiki follows any
+change to a file. The board turns wiki links in posts into 📖 *Page › Section*
+links, and suggests sections while people write questions.
+
+| Environment | Default | |
+|---|---|---|
+| `WIKI_ROOT` | this repo | The folder that holds `README.md` and `docs/` |
+| `WIKI_EDIT_URL` | *(none)* | Adds **Suggest an edit** on each page: this address plus the file's path, e.g. `https://github.com/<org>/selfcast/edit/master` |
+
+On a server, copy `README.md`, `CONTRIBUTING.md` and `docs/` next to the
+`directory` folder (`/opt/README.md`, `/opt/docs/…` for `/opt/directory`), or
+set `WIKI_ROOT` to where they are.
+
 ## Keeping it
 
 Whoever runs the directory is answerable for what it lists. In

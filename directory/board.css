@@ -50,3 +50,42 @@ label > span { display: block; color: var(--dim); font-size: 13px; margin-bottom
 .bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); }
 .creator { border-left: 4px solid var(--c, var(--line)); }
+
+/* The wiki (wiki.mjs) */
+.wiki-wrap { max-width: 1100px; margin: 0 auto; display: flex; gap: 24px; padding: 0 16px; }
+.wiki-wrap main { flex: 1; min-width: 0; padding: 0 0 60px; max-width: 800px; }
+.wiki-side { width: 230px; flex: none; position: sticky; top: 12px; align-self: flex-start; max-height: calc(100vh - 24px); overflow: auto; font-size: 13px; }
+.wiki-side ul { list-style: none; padding: 0; margin: 8px 0; }
+.wiki-side li { margin: 3px 0; }
+.wiki-side li.l3 { padding-left: 12px; }
+.wiki-side a { text-decoration: none; color: var(--dim); }
+.wiki-side a:hover { color: var(--ink); text-decoration: underline; }
+@media (max-width: 800px) { .wiki-wrap { display: block; } .wiki-side { position: static; width: auto; max-height: none; margin-bottom: 12px; } }
+.wiki-search { margin: 4px 0 14px; }
+.doc h1 { font-size: 26px; }
+.doc h2 { font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 28px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.doc h3 { font-size: 16px; margin: 20px 0 6px; }
+.doc h4 { font-size: 15px; margin: 16px 0 4px; }
+.doc h2:target, .doc h3:target, .doc h4:target { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 6px; }
+.doc a.anchor { font-size: 13px; font-weight: 400; color: var(--dim); text-decoration: none; opacity: .35; margin-left: 4px; }
+.doc :is(h2, h3, h4):hover a.anchor, .doc a.anchor.copied { opacity: 1; }
+.doc a.anchor.copied { color: var(--green); }
+.doc code { font-size: .88em; background: var(--line); padding: 1px 5px; border-radius: 4px; }
+.doc pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow: auto; }
+.doc pre code { background: none; padding: 0; }
+.doc blockquote { margin: 10px 0; padding: 2px 14px; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 8px 8px 0; }
+.doc .table { overflow: auto; margin: 10px 0; }
+.doc table { border-collapse: collapse; font-size: 14px; }
+.doc th, .doc td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+.doc th { background: var(--card); }
+.doc hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+.card a.title { text-decoration: none; }
+
+/* The board's wiki links and suggestions */
+.text a.wiki { text-decoration: none; background: var(--line); border-radius: 6px; padding: 0 6px; }
+.text a.wiki:hover { text-decoration: underline; }
+.wiki-hits { margin: 6px 0 10px; }
+.wiki-hits .hit { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.wiki-hits .hit:first-of-type { border-top: 0; }
+.wiki-hits .hit a { font-weight: 600; text-decoration: none; }
+.wiki-hits .hit .dim { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
