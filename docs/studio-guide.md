@@ -358,6 +358,25 @@ tunnel). The section says whether you're in the list and when the directory
 last heard from you. Switch away from Public and you drop out of the list within
 a few minutes.
 
+**The creators' board** is where station owners find each other: collabs,
+guest spots and calls, promo swaps, and help. Once a directory address is set,
+Settings → Network has **Join the creators' board**: the board checks the
+station is yours by reading a one-time code from your station's own address, so
+there's no password, but the station needs a public address (and your station
+can be Unlisted). Then **Open the board** signs you in in a new tab.
+
+- Everyone can read and reply. **Starting threads unlocks at level 4**: posting
+  earns XP (+10 for a real post of 12 or more characters, up to 120 a day; +5
+  when someone quotes you, up to 60 a day), and level *n* needs 3·(*n*−1)² XP.
+- `>>123` quotes a post, `>` at the start of a line is greentext. **Replies to
+  you** lists posts that quote yours.
+- **Creators** lists every station on the board; each profile has the station's
+  link and a contact line you write under **You**. Your name, tagline and colour
+  come from the station.
+- Threads with no reply for 30 days go to the **Archive** (read-only).
+- **Report** sends a post to the board's keepers, who can delete posts, pin
+  threads and ban stations.
+
 **↪ Hand off** (next to End show, while you're live) ends your show by
 sending your listeners to another station in the network that's live right
 now: pick one, and your listener page says "Head over to …?" for the next 15

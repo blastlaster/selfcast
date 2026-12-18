@@ -426,6 +426,11 @@ async function route(req, res, trusted) {
     if (p === '/api/status') {
         return json(res, 200, hub.publicStatus(), { 'Access-Control-Allow-Origin': '*' });
     }
+    // While this station joins the creators' board: the one-time code the board reads back (engine/network.js).
+    if (p === '/api/board-proof') {
+        const proof = network.proof();
+        return proof ? json(res, 200, proof) : json(res, 404, { error: 'Not joining the board right now.' });
+    }
     if (p === '/api/login' && m === 'POST') {
         const ip = req.headers['cf-connecting-ip'] || req.socket.remoteAddress;
         if (!loginAllowed(ip)) return json(res, 429, { error: 'Too many tries. Wait a few minutes.' });
@@ -680,7 +685,16 @@ async function route(req, res, trusted) {
     /* The network (Settings → Network): how this station is listed, and the hand-off picker's list. */
     if (p === '/api/network' && m === 'GET') {
         const waiting = network.waiting();
-        return json(res, 200, { listing: listing(config), directory: network.directory(), address: engineUrl(), waiting: waiting === 'not public' ? '' : waiting, state: network.state });
+        return json(res, 200, { listing: listing(config), directory: network.directory(), address: engineUrl(), waiting: waiting === 'not public' ? '' : waiting, state: network.state, board: { joined: network.boardJoined() } });
+    }
+    // The creators' board: join once (the board checks this station is yours), then open it with a one-time link.
+    if (p === '/api/network/board/join' && m === 'POST') {
+        try { const member = await network.joinBoard(); save(); return json(res, 200, { ok: true, member }); }
+        catch (e) { return json(res, 400, { error: e.message }); }
+    }
+    if (p === '/api/network/board/open' && m === 'POST') {
+        try { return json(res, 200, { link: await network.boardLink() }); }
+        catch (e) { return json(res, 400, { error: e.message }); }
     }
     if (p === '/api/network/stations' && m === 'GET') {
         try {

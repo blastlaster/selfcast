@@ -34,7 +34,14 @@
   ${status ? `<p class="hint" id="netStatus">${status}</p>` : ''}
   ${n.listing === 'public' && n.directory ? `<p class="hint">See the list: <a href="${esc(n.directory)}" target="_blank" rel="noopener">${esc(n.directory.replace(/^https?:\/\//, ''))}</a></p>` : ''}
   <div class="row"><button class="btn btn-primary">Save</button></div>
-</form>`;
+</form>
+${n.directory ? `<div class="form" id="boardBox">
+  <p><b>Creators' board</b> <span class="hint">where station owners find each other for collabs, guest spots, promo swaps and help. Your station is your account: no password.</span></p>
+  ${n.board && n.board.joined
+        ? `<p class="hint">✅ You're on the board.</p><div class="row wrap"><button type="button" class="btn btn-primary" id="boardOpen">Open the board</button><button type="button" class="btn" id="boardJoin" title="A new key, e.g. after moving the station">Join again</button></div>`
+        : `<div class="row"><button type="button" class="btn btn-primary" id="boardJoin">Join the creators' board</button></div>`}
+  <p class="hint" id="boardMsg"></p>
+</div>` : ''}`;
         $('#netForm').addEventListener('submit', (e) => {
             e.preventDefault();
             const f = e.currentTarget;
@@ -42,6 +49,21 @@
             UI.cmd('station.update', { network: { listing, directory: f.directory.value.trim() } });
             LT.flash(f.querySelector('.btn-primary'), 'Saved ✓');
             setTimeout(() => settings(box), 2500);       // the first check-in's answer
+        });
+        const msg = (t) => { const m = $('#boardMsg'); if (m) m.textContent = t; };
+        const join = $('#boardJoin'), open = $('#boardOpen');
+        if (join) join.addEventListener('click', async () => {
+            join.disabled = true; msg('Joining… the board is checking this station is yours.');
+            try { await LT.api('/api/network/board/join', { body: {} }); msg(''); settings(box); }
+            catch (e) { msg('Couldn\'t join: ' + e.message); join.disabled = false; }
+        });
+        if (open) open.addEventListener('click', async () => {
+            // Open the tab now (a popup blocker allows it during the click), then send it to the sign-in link.
+            const w = window.open('about:blank', '_blank');
+            try {
+                const { link } = await LT.api('/api/network/board/open', { body: {} });
+                if (w) { w.opener = null; w.location.replace(link); } else location.href = link;
+            } catch (e) { if (w) w.close(); msg('Couldn\'t open the board: ' + e.message); }
         });
     }
 

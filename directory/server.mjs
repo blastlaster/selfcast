@@ -22,13 +22,16 @@
      DIRECTORY_ALLOW_LOCAL=1  allow stations on this machine or a private
                            network (testing only)
      DIRECTORY_TRUST_PROXY=1  take the visitor's address from X-Forwarded-For
-                           (set it when behind Caddy/nginx)
+                           (set it when behind Caddy/nginx; board cookies are
+                           then marked Secure)
+     BOARD_KEEPERS         station addresses that moderate the creators' board
+                           (board.mjs), separated by spaces or commas
+     BOARD_THREAD_LEVEL    the level that unlocks starting threads (default 4)
 */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import dns from 'node:dns/promises';
-import net from 'node:net';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -38,29 +41,9 @@ const RECHECK_MS = Number(env.DIRECTORY_RECHECK_MS) || 3 * 60e3;   // re-read ea
 const DROP_AFTER_MS = 3 * 24 * 3600e3;                            // unreachable this long: out of the list
 const OFFLINE_AFTER_MS = 10 * 60e3;                               // no good read this long: shown offline
 
-/* ---------- addresses ---------- */
-
-/** Private, loopback, link-local and other non-public ranges. */
-export function privateAddress(ip) {
-    if (net.isIPv4(ip)) {
-        const [a, b] = ip.split('.').map(Number);
-        return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) ||
-            (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
-    }
-    const v = ip.toLowerCase();
-    if (v.startsWith('::ffff:')) return privateAddress(v.slice(7));
-    return v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe8') || v.startsWith('fe9') ||
-        v.startsWith('fea') || v.startsWith('feb') || v.startsWith('ff');
-}
-
-/** A station's address as the directory keeps it: https (or http when testing locally), origin only. */
-export function stationOrigin(u, { allowLocal = false } = {}) {
-    let url;
-    try { url = new URL(String(u || '').trim()); } catch { return ''; }
-    if (url.username || url.password) return '';
-    if (url.protocol !== 'https:' && !(allowLocal && url.protocol === 'http:')) return '';
-    return url.origin;
-}
+export { privateAddress, stationOrigin, limiter, publicHost } from './common.mjs';
+import { stationOrigin, limiter, publicHost } from './common.mjs';
+import { Board, boardHandler } from './board.mjs';
 
 /* ---------- the directory ---------- */
 
@@ -94,13 +77,7 @@ export class Directory {
         try { return this.blocked.has(new URL(origin).hostname.toLowerCase()); } catch { return true; }
     }
 
-    async safeHost(origin) {
-        if (this.allowLocal) return true;
-        const host = new URL(origin).hostname.replace(/^\[|\]$/g, '');
-        if (/^localhost$/i.test(host) || /\.(localhost|local|internal|lan|home)$/i.test(host)) return false;
-        const addrs = net.isIP(host) ? [{ address: host }] : await this.lookup(host).catch(() => []);
-        return addrs.length > 0 && !addrs.some(a => privateAddress(a.address));
-    }
+    safeHost(origin) { return this.allowLocal ? Promise.resolve(true) : publicHost(origin, this.lookup); }
 
     /** Read the station's own status and list (or unlist) it. → { listed, reason } */
     async verify(origin) {
@@ -187,26 +164,13 @@ export class Directory {
     }
 }
 
-/* ---------- limits ---------- */
-
-/** At most `n` per `ms` for each key. */
-export function limiter(n, ms) {
-    const hits = new Map();
-    return (key, t = Date.now()) => {
-        const h = (hits.get(key) || []).filter(x => t - x < ms);
-        if (h.length >= n) { hits.set(key, h); return false; }
-        h.push(t); hits.set(key, h);
-        if (hits.size > 5000) for (const [k, v] of hits) if (!v.some(x => t - x < ms)) hits.delete(k);
-        return true;
-    };
-}
-
 /* ---------- web ---------- */
 
 const PAGE = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'page.html'), 'utf8');
 const RULES = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'rules.html'), 'utf8');
 
-export function createServer(dir, { trustProxy = false } = {}) {
+export function createServer(dir, { trustProxy = false, board = null } = {}) {
+    const boardH = board ? boardHandler(board, { trustProxy, secureCookie: trustProxy, name: NAME }) : null;
     const perIp = limiter(30, 60e3), perStation = limiter(3, 60e3), reports = limiter(5, 3600e3);
     const ipOf = (req) => (trustProxy && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
     const send = (res, code, body, type = 'application/json; charset=utf-8', extra = {}) => {
@@ -248,6 +212,7 @@ export function createServer(dir, { trustProxy = false } = {}) {
                 dir.report(origin, reason, crypto.createHash('sha256').update(ip + NAME).digest('hex').slice(0, 12));
                 return send(res, 200, { ok: true });
             }
+            if (boardH && await boardH(req, res, u)) return;
             if (p === '/health') return send(res, 200, { ok: true, stations: dir.stations.size });
             if (p === '/rules' && m === 'GET') return send(res, 200, RULES.replaceAll('{{NAME}}', esc(NAME)), 'text/html; charset=utf-8', html);
             if (p === '/' && m === 'GET') return send(res, 200, PAGE.replaceAll('{{NAME}}', esc(NAME)), 'text/html; charset=utf-8', html);
@@ -265,7 +230,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const dir = new Directory({ dataDir: path.resolve(env.DIRECTORY_DATA || 'directory-data'), allowLocal: env.DIRECTORY_ALLOW_LOCAL === '1' });
     const port = Number(env.DIRECTORY_PORT) || 7800, host = env.DIRECTORY_HOST || '127.0.0.1';
-    createServer(dir, { trustProxy: env.DIRECTORY_TRUST_PROXY === '1' }).listen(port, host, () =>
+    const board = new Board({ dataDir: dir.dataDir, allowLocal: dir.allowLocal,
+        keepers: String(env.BOARD_KEEPERS || '').split(/[\s,]+/).filter(Boolean), threadLevel: Number(env.BOARD_THREAD_LEVEL) || 4 });
+    createServer(dir, { trustProxy: env.DIRECTORY_TRUST_PROXY === '1', board }).listen(port, host, () =>
         console.log(`${NAME} directory on http://${host}:${port} · data in ${dir.dataDir} · ${dir.stations.size} station(s)`));
     const tick = () => dir.sweep().catch(e => console.error('sweep:', e.message));
     setInterval(tick, 60e3);

@@ -92,6 +92,32 @@ It listens on `127.0.0.1:7800`; put a web server in front of it for HTTPS.
 
 Stations then set `https://directory.example.org` as their directory address.
 
+## The creators' board
+
+The same server runs the creators' board at `/board`: threads for station owners
+(collabs, guest spots, promo swaps, help), a list of the stations on it, and
+levels like the Interface's. It's members only, and members are stations:
+
+1. In the studio, **Join the creators' board** makes the engine call
+   `POST /board/api/join {url}`. The board answers with a one-time code, which
+   the engine serves at `<station>/api/board-proof` for 5 minutes.
+2. The engine calls `POST /board/api/join/verify {url}`. The board reads the
+   code back from the station's own address; a match makes the station a member
+   and returns its **key**, which the engine keeps in its settings. Joining
+   again replaces the key.
+3. **Open the board** sends the key to `POST /board/api/link` for a one-time
+   sign-in token (2 minutes). The board page trades it for a session cookie
+   (`HttpOnly`, `SameSite=Strict`, `Secure` behind HTTPS, 90 days). Every change
+   from the page also needs an `X-Board: 1` header, which other sites can't send.
+
+| Environment | Default | |
+|---|---|---|
+| `BOARD_KEEPERS` | *(none)* | Station addresses that moderate (`https://…`, separated by spaces or commas): delete any post, pin threads, ban stations, read reports. Add the line to the service's `Environment=` |
+| `BOARD_THREAD_LEVEL` | `4` | The level that unlocks starting threads (keepers can always). The Interface uses 11; a new board with few members needs it lower |
+
+Its files are in `DIRECTORY_DATA/board/`: `board.json` (members, threads,
+keys and sessions, the last two stored hashed) and `reports.jsonl`.
+
 ## Keeping it
 
 Whoever runs the directory is answerable for what it lists. In

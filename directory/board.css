@@ -1,0 +1,52 @@
+:root { color-scheme: light dark; --bg: #f6f5fb; --card: #fff; --ink: #1d1b26; --dim: #6b6880; --line: #e3e0ee; --accent: #ff3d6e; --green: #2e8b3d; --keeper: #b8860b; }
+@media (prefers-color-scheme: dark) { :root { --bg: #15141b; --card: #1f1d28; --ink: #eceaf4; --dim: #9a97ad; --line: #2e2b3a; --green: #7bc96f; --keeper: #e0b84a; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+a { color: inherit; }
+.top { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; max-width: 860px; margin: 0 auto; padding: 16px; }
+.brand { font-weight: 750; font-size: 19px; text-decoration: none; }
+.brand span { font-weight: 500; font-size: 14px; color: var(--dim); margin-left: 6px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+nav a { text-decoration: none; color: var(--dim); }
+nav a.on, nav a:hover { color: var(--ink); text-decoration: underline; }
+nav .badge { background: var(--accent); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 11px; margin-left: 3px; }
+main { max-width: 860px; margin: 0 auto; padding: 0 16px 60px; }
+h1 { font-size: 22px; margin: 6px 0 4px; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--dim); margin: 22px 0 8px; }
+.dim { color: var(--dim); }
+.small { font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0 0 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.spread { justify-content: space-between; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.tabs a { text-decoration: none; font-size: 13px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); }
+.tabs a.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.thread-row a.title { font-weight: 650; text-decoration: none; }
+.thread-row a.title:hover { text-decoration: underline; }
+.pin { font-size: 12px; }
+.who { font-weight: 600; text-decoration: none; }
+.who:hover { text-decoration: underline; }
+.lv { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--line); color: var(--ink); }
+.lv.keeper { background: var(--keeper); color: #fff; }
+.post { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; }
+.post.you { border-left: 3px solid var(--accent); }
+.post.hl { outline: 2px solid var(--accent); }
+.post .meta { font-size: 13px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.post .no { color: var(--dim); text-decoration: none; cursor: pointer; }
+.post .text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
+.post .tools { margin-left: auto; display: flex; gap: 10px; }
+.text .gt { color: var(--green); }
+.text a.q { color: var(--accent); text-decoration: none; }
+.text a.q:hover { text-decoration: underline; }
+button, .btn { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 650; }
+button.link { border: 0; background: none; padding: 0; font-size: 12px; color: var(--dim); text-decoration: underline; }
+button:disabled { opacity: .5; cursor: default; }
+input, textarea, select { font: inherit; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+textarea { min-height: 120px; resize: vertical; }
+label { display: block; margin: 0 0 10px; font-size: 14px; }
+label > span { display: block; color: var(--dim); font-size: 13px; margin-bottom: 3px; }
+.err { color: #d33; font-size: 14px; }
+.bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.creator { border-left: 4px solid var(--c, var(--line)); }

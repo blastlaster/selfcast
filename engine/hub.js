@@ -1068,7 +1068,12 @@ export class Hub {
                 if (a.network && typeof a.network === 'object') {
                     config.network = config.network || { listing: 'private', directory: '' };
                     if (['public', 'unlisted', 'private'].includes(a.network.listing)) config.network.listing = a.network.listing;
-                    if ('directory' in a.network) config.network.directory = cleanOrigin(a.network.directory);
+                    if ('directory' in a.network) {
+                        const d = cleanOrigin(a.network.directory);
+                        // Another directory is another board: the old board's key is no use there.
+                        if (d !== config.network.directory) { delete config.network.boardKey; delete config.network.boardAt; }
+                        config.network.directory = d;
+                    }
                     if (this.onNetwork) this.onNetwork();
                 }
                 if (a.autodj && ['auto', 'station', 'panel'].includes(a.autodj.play)) config.autodj = { ...(config.autodj || {}), play: a.autodj.play };

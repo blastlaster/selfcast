@@ -196,7 +196,7 @@ export function publicConfig() {
         events: config.events,
         tv: config.tv,
         site: config.site,
-        network: config.network,
+        network: { listing: (config.network && config.network.listing) || 'private', directory: (config.network && config.network.directory) || '', boardJoined: !!(config.network && config.network.boardKey) },
         setup: { done: !!config.setup.done },
         djs: config.djs.map(d => ({ user: d.user, name: d.name, color: d.color }))
     };

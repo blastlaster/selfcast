@@ -88,6 +88,7 @@ settings above and these:
 | Where listeners find the station | `site.mode` | `own` | `own` (the station's page), `existing` (your site, at `station.url`) or `neocities` |
 | The network | `network.listing` | `private` | `public`, `unlisted` or `private` (also under Settings → Network) |
 | Network directory | `network.directory` | *(empty)* | The directory's address, `https://…`. A public station checks in with it about once a minute |
+| Creators' board key | `network.boardKey` | *(none)* | Set by **Join the creators' board**; it's this station's account there. Kept only in `data/config.json`, never shown; changing the directory address removes it |
 
 ---
 

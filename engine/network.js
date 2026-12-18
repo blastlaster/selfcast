@@ -81,6 +81,46 @@ export class NetworkCheckin {
         return this.state;
     }
 
+    /* ---------- the creators' board (directory/board.mjs, at <directory>/board) ---------- */
+
+    /** The one-time code the board reads back from /api/board-proof while this station joins. */
+    proof() { return this.joining && this.joining.exp > Date.now() ? { nonce: this.joining.nonce } : null; }
+
+    async boardCall(path, body) {
+        const dir = this.directory();
+        if (!dir) throw new Error('no directory address set (Settings → Network)');
+        const r = await this.fetch(dir + '/board/api/' + path, {
+            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20e3)
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'the board answered HTTP ' + r.status);
+        return j;
+    }
+
+    /** Join (or join again, for a new key): the board sends a code, reads it back from this station's own address, and answers with the key. */
+    async joinBoard() {
+        const url = cleanOrigin(this.publicUrl());
+        if (!url) throw new Error('the station has no public address yet (it needs one so the board can check it is yours)');
+        const { nonce } = await this.boardCall('join', { url });
+        this.joining = { nonce, exp: Date.now() + 5 * 60e3 };
+        try {
+            const { key, member } = await this.boardCall('join/verify', { url });
+            this.config.network.boardKey = key;
+            this.config.network.boardAt = this.directory();
+            return member;
+        } finally { this.joining = null; }
+    }
+
+    /** A sign-in link for the studio's "Open the board": works once, for two minutes. */
+    async boardLink() {
+        const key = this.config.network && this.config.network.boardAt === this.directory() && this.config.network.boardKey;
+        if (!key) throw new Error('join the board first');
+        const { token } = await this.boardCall('link', { key });
+        return this.directory() + '/board#login=' + token;
+    }
+
+    boardJoined() { return !!(this.config.network && this.config.network.boardKey && this.config.network.boardAt === this.directory()); }
+
     /** The directory's public list (for the studio's hand-off picker). */
     async stations() {
         const dir = this.directory();
