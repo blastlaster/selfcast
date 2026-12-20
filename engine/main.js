@@ -33,6 +33,7 @@ import { createSilenceWatch } from './silence.js';
 import { StationDJ, autodjMode } from './autodj.js';
 import { report, REPORT_URL } from './report.js';
 import { NetworkCheckin, listing } from './network.js';
+import { Updater, RESTART_CODE } from './updater.js';
 import { cleanLook } from './hall.js';
 import * as art from './art.js';
 import * as vm from './voicemail.js';
@@ -127,6 +128,8 @@ const engineUrl = () => (tunnel.state === 'up' ? tunnel.url : config.tunnel.mode
 
 /* The network: a public station tells the directory where it is, about once a minute (engine/network.js). */
 const network = new NetworkCheckin({ config, publicUrl: engineUrl, log });
+// Settings → Updates: new releases from GitHub, installed by the station itself (exit 75 = start me again).
+const updater = new Updater({ root: ROOT, data: DATA, config, log, isBusy: () => (hub.live.on ? 'someone is on the air' : ''), exit: (code) => shutdown(code) });
 hub.onNetwork = () => network.checkin().then(() => hub.pushAll()).catch(() => {});
 
 /* The studio answers to 127.0.0.1 / localhost, and to its web address when it has one
@@ -696,6 +699,20 @@ async function route(req, res, trusted) {
         try { return json(res, 200, { link: await network.boardLink() }); }
         catch (e) { return json(res, 400, { error: e.message }); }
     }
+    /* Settings → Updates */
+    if (p === '/api/updates' && m === 'GET') {
+        if (url.searchParams.get('check')) await updater.check(url.searchParams.get('check') === 'now').catch(() => {});
+        return json(res, 200, updater.status());
+    }
+    if (p === '/api/updates' && m === 'POST') {
+        const b = await readJson(req).catch(() => ({}));
+        if (typeof b.auto === 'boolean') { config.updates = { ...(config.updates || {}), auto: b.auto }; save(); }
+        return json(res, 200, updater.status());
+    }
+    if (p === '/api/updates/install' && m === 'POST') {
+        try { return json(res, 200, { ok: true, ...(await updater.install()) }); }
+        catch (e) { return json(res, 400, { error: e.message }); }
+    }
     if (p === '/api/network/stations' && m === 'GET') {
         try {
             const me = engineUrl().replace(/\/+$/, '');
@@ -1041,6 +1058,7 @@ studioServer.listen(config.ports.studio, '127.0.0.1', () => {
         tunnel.on('status', (s) => { if (s.state === 'up') console.log(`  Tunnel   ${s.url}`); });
         lib.scan().then(() => { hub.pushAll(); stationDj.start(); });
         network.start();
+        if (!process.env.LT_NO_UPDATES) updater.start();
         pollStats();
         if (!process.env.LT_NO_EMOTE_SEED) emotes.seed(() => hub.pushAll()).catch(() => {});      // tests: no downloads
         tv.start();
@@ -1052,13 +1070,13 @@ studioServer.listen(config.ports.studio, '127.0.0.1', () => {
 
 // SIGHUP: on Windows, closing the start.bat window.
 let leaving = false;
-for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-    process.on(sig, async () => {
+async function shutdown(code = 0) {
         if (leaving) return;
         leaving = true;
-        console.log('\n  Shutting down…');
+        console.log(code === RESTART_CODE ? '\n  Restarting for the update…' : '\n  Shutting down…');
         stationDj.stop();
         network.stop();
+        updater.stop();
         source.stop();
         recorder.stop();
         tunnel.stop();
@@ -1066,6 +1084,6 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
         // Listener pages stop looking for a studio that is not there.
         tv.off();                       // nobody will be watching YouTube for the pages now
         await publisher.goodbye();
-        setTimeout(() => process.exit(0), 300);
-    });
+        setTimeout(() => process.exit(code), 300);
 }
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => shutdown(0));

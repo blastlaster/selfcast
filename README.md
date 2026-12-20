@@ -28,10 +28,13 @@ The full walk-through, from getting a server to going live, is in
 Needs Node.js 22 on the computer you run this from.
 
 ```
-npx selfcast setup
+npx https://github.com/blastlaster/selfcast/archive/refs/tags/v0.1.0.tar.gz setup
 ```
 
-(From a copy of this repository: `npm run setup`.) It asks four things:
+(That's the newest release's line; each release on the
+[releases page](https://github.com/blastlaster/selfcast/releases) gives its
+own. From a copy of this repository: `npm install`, then `npm run setup`.) It
+asks four things:
 
 1. **Where the station runs.** On a server you reach with SSH (recommended:
    a small Ubuntu 22.04 or 24.04 server; it stays on air when your computer

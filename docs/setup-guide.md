@@ -135,11 +135,13 @@ domain later by running the setup again.
 On your computer:
 
 ```
-npx selfcast setup
+npx https://github.com/blastlaster/selfcast/archive/refs/tags/v0.1.0.tar.gz setup
 ```
 
-> **Until the package is published,** run it from a copy of the code instead:
-> in the `selfcast` folder, `npm install`, then `npm run setup`.
+That's the newest release when this was written; the
+[releases page](https://github.com/blastlaster/selfcast/releases) gives the
+line for each release. (From a copy of the code instead: in the `selfcast`
+folder, `npm install`, then `npm run setup`.)
 
 It asks four things. Arrow keys aren't needed: type the number and press
 Enter. Pressing Enter alone takes the choice marked *(default)*.
@@ -248,7 +250,7 @@ DJs in the studio (Settings → DJs who can go live remotely).
 Choose **On this computer** in question 1. With `npx`, the station is copied
 to a `Selfcast` folder in your home folder (from a copy of the code, it stays
 where it is), and you get `start-station` (`start-station.cmd` on Windows) to
-start it. The studio is then at
+start it (and to start it again after it installs an update). The studio is then at
 `http://127.0.0.1:7700`.
 
 - The station is **off whenever your computer is** (or asleep).
@@ -259,18 +261,24 @@ start it. The studio is then at
 
 ## Updating, and running the setup again
 
-To bring the station to the newest version:
+In the studio, **Settings → Updates** says which version the station runs and
+whether a newer one is out (it looks at this project's releases on GitHub).
+**Update to …** downloads it, puts it in place and restarts the station:
+listeners hear a few seconds of silence, then the music again. It replaces the
+code only and keeps your settings, music, recordings, chat and passwords. Tick
+**Install updates by themselves** and the station does it on its own, at most
+every 6 hours and never while someone is on the air.
 
-```
-npx selfcast@latest update
-```
+If a new version doesn't start, a station on a server goes back to the one it
+had after three tries, and Settings → Updates says so. On your own computer,
+start the station with `start-station` so it comes back by itself after an
+update.
 
-It remembers the station you set up last (or name it: `npx selfcast@latest
-update root@your-server`). It replaces the code only, keeps your settings,
-music, recordings, chat and passwords, and restarts the station. If the new
-version doesn't start, it goes back to the one you had.
+From your computer instead, with a release's code (its line from the releases
+page, with `update` in place of `setup`): it remembers the station you set up
+last, or name it: `… update root@your-server`.
 
-Running `npx selfcast setup` again, with the same answers, also works any
+Running the setup again, with the same answers, also works any
 time and keeps everything. It's how you change the big things: a domain instead of a tunnel, a
 different stream, a new studio password.
 

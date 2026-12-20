@@ -90,6 +90,16 @@ settings above and these:
 | Network directory | `network.directory` | *(empty)* | The directory's address, `https://…`. A public station checks in with it about once a minute |
 | Creators' board key | `network.boardKey` | *(none)* | Set by **Join the creators' board**; it's this station's account there. Kept only in `data/config.json`, never shown; changing the directory address removes it |
 
+## Updates
+
+Settings → Updates: which version the station runs, whether a newer release is
+out on GitHub, and **Update to …**. See the
+[setup guide](setup-guide.md#updating-and-running-the-setup-again).
+
+| Setting | Key | Default | Notes |
+|---|---|---|---|
+| Install updates by themselves | `updates.auto` | `false` | Checks every 6 hours; installs only when nobody is on the air |
+
 ---
 
 ## Requests
@@ -304,6 +314,7 @@ service (`systemctl edit selfcast`, then an `[Service]` section with
 |---|---|
 | `LT_DATA` | The data folder (default: `data/` beside the code). Music sent from the browser then goes to its `music` folder |
 | `YOUTUBE_API_KEY` | A YouTube Data API key for video requests 🔒 |
+| `SELFCAST_UPDATE_REPO` | Where Settings → Updates looks for releases, `owner/name` on GitHub (default: `repository` in `package.json`) |
 
 The engine also takes three switches: `--no-open` (don't open the studio in
 a browser), `--no-tunnel` (don't start the tunnel) and `--lan` (let other

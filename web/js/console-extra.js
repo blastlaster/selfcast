@@ -612,6 +612,11 @@ ${tvReqControls(S.tvReq)}
   <div id="netBox" class="form"><p class="hint">Loading…</p></div>
 </details>
 
+<details class="set" id="updSet">
+  <summary>Updates <span class="hint">new versions of SelfCast Studio</span></summary>
+  <div id="updBox" class="form"><p class="hint">Loading…</p></div>
+</details>
+
 <details class="set" id="socialSet">
   <summary>Social media <span class="hint">📢 Blast</span></summary>
   <div id="socialBox" class="form"><p class="hint">Loading…</p></div>
@@ -635,6 +640,7 @@ ${tvReqControls(S.tvReq)}
             $('#reportBtn').addEventListener('click', reportProblem);
             if (LT.Social) LT.Social.settings($('#socialBox'));
             if (LT.Network) LT.Network.settings($('#netBox'));
+            if (LT.Updates) $('#updSet').addEventListener('toggle', (e) => { if (e.target.open) LT.Updates.settings($('#updBox')); });
             const srcForm = $('#srcForm');
             const showType = () => {
                 srcForm.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== srcForm.type.value; });

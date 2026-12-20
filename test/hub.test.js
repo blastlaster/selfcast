@@ -495,7 +495,7 @@ test('a caller whose phone drops the connection keeps their call, and a no-show 
     const back = publicWs(); await back.open();
     back.send({ t: 'resume', token: first.token });
     await back.wait(x => x.t === 'resumed-call');
-    assert.equal((await studio.wait(x => x.t === 'peer-gone')).id, oldId);
+    await studio.wait(x => x.t === 'peer-gone' && x.id === oldId);      // (another test's leftover may leave first)
     const r2 = await studio.wait(x => x.t === 'roster' && x.people.some(p => p.name === 'Pocket' && p.id !== oldId));
     const p2 = r2.people.find(p => p.name === 'Pocket');
     assert.deepEqual([p2.state, p2.topic, p2.away, p2.reconnecting], ['onair', 'on the bus', false, false]);

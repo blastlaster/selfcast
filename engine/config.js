@@ -49,6 +49,7 @@ const DEFAULTS = {
     // The network of stations: public (listed), unlisted (by link only), private (never contacts the
     // directory). directory: the network directory's address (engine/network.js, directory/server.mjs).
     network: { listing: 'private', directory: '' },
+    updates: { auto: false },
     source: {
         type: 'shoutcast1',      // shoutcast1 | shoutcast2 | icecast
         host: '',

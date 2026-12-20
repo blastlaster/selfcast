@@ -6,7 +6,10 @@ Wants=network-online.target
 [Service]
 User=selfcast
 WorkingDirectory=/opt/selfcast
+# After an update that doesn't start three times, this puts the old version back (engine/updater.js).
+ExecStartPre=-/bin/sh /opt/selfcast/data/update-guard.sh
 ExecStart=/usr/bin/node engine/main.js --no-open
+# The engine exits 75 to restart itself after installing an update; Restart=always starts it again.
 Restart=always
 RestartSec=3
 # SIGINT lets the engine tell the listener pages it is going away before it stops.

@@ -1,7 +1,8 @@
 /* =============================================================
    UPDATE — `selfcast update`: bring a station to this version.
 
-   Run it from the new version (`npx selfcast@latest update`):
+   Run it from the new version (a release's code; a station can
+   also update itself: Settings → Updates, engine/updater.js):
    the station's code is replaced with this copy's, and nothing
    else is touched: its settings, data folder, music and
    recordings stay as they are. Then it restarts.

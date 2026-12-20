@@ -334,8 +334,9 @@ async function onThisComputer(answers) {
     const win = process.platform === 'win32';
     const starter = path.join(dir, win ? 'start-station.cmd' : 'start-station.sh');
     fs.writeFileSync(starter, win
-        ? '@echo off\r\ntitle SelfCast Studio station\r\ncd /d "%~dp0"\r\nnode engine\\main.js\r\npause\r\n'
-        : '#!/bin/sh\ncd "$(dirname "$0")"\nexec node engine/main.js\n');
+        // Exit code 75: the station installed an update (Settings → Updates) and wants starting again.
+        ? '@echo off\r\ntitle SelfCast Studio station\r\ncd /d "%~dp0"\r\n:run\r\nnode engine\\main.js\r\nif %errorlevel%==75 goto run\r\npause\r\n'
+        : '#!/bin/sh\ncd "$(dirname "$0")"\nwhile :; do node engine/main.js; [ $? -eq 75 ] || break; done\n');
     if (!win) fs.chmodSync(starter, 0o755);
     remember({ where: 'pc', folder: dir });
 
@@ -346,7 +347,10 @@ async function onThisComputer(answers) {
     warn('  The station is off whenever this computer is off or asleep.');
     if (process.env.SELFCAST_NO_START) return;
     if (!(await yes('Start it now?', true))) return;
-    const p = spawn(process.execPath, ['engine/main.js'], { cwd: dir, detached: true, stdio: 'ignore', windowsHide: false });
+    // Through the start script, so the station comes back by itself after installing an update.
+    const p = win
+        ? spawn('cmd.exe', ['/d', '/c', 'start', '"SelfCast Studio"', `"${starter}"`], { cwd: dir, detached: true, stdio: 'ignore', windowsVerbatimArguments: true })
+        : spawn(starter, [], { cwd: dir, detached: true, stdio: 'ignore' });
     p.unref();
     say('  Starting… the studio opens in your browser.');
 }

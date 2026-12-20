@@ -47,7 +47,7 @@ test('the real docs: every page renders, links between them work, search finds a
         if (m[2]) assert.ok(ids.has(m[1] + '#' + m[2]), `${p.id} links to a section that isn't there: ${m[0]}`);
     }
     assert.equal(w.search('how do I hand off listeners')[0].id, 'the-network');
-    assert.equal(w.search('update selfcast')[0].id, 'updating-and-running-the-setup-again');
+    assert.deepEqual(w.search('update selfcast', 2).map(h => h.id).sort(), ['updates', 'updating-and-running-the-setup-again']);
     assert.deepEqual(w.search('the and of'), []);
     assert.equal(w.titles()['studio-guide#the-network'], 'The studio guide › The network');
 });

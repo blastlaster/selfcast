@@ -192,7 +192,7 @@ export class Wiki {
     /** The best sections for some words: rare words count more than common ones, titles more than text, and the words together more than apart. */
     search(q, limit = 8) {
         const words = String(q).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
-        const stop = new Set(['the', 'and', 'for', 'how', 'can', 'what', 'does', 'with', 'my', 'is', 'it', 'to', 'do', 'in', 'on', 'of', 'an', 'i', 'why', 'when', 'where', 'you', 'your', 'not', 'get', 'set', 'are', 'be', 'or', 'at', 'there', 'this', 'that', 'me', 'we', 'our']);
+        const stop = new Set(['the', 'and', 'for', 'how', 'can', 'what', 'does', 'with', 'my', 'is', 'it', 'to', 'do', 'in', 'on', 'of', 'an', 'i', 'why', 'when', 'where', 'you', 'your', 'not', 'get', 'set', 'are', 'be', 'or', 'at', 'there', 'this', 'that', 'me', 'we', 'our', 'selfcast']);   // the product's name is on every page
         const terms = [...new Set(words.filter(w => !stop.has(w)))].map(w => (w.length > 4 ? w.replace(/(ing|es|s|ed|e)$/, '') : w));
         if (!terms.length) return [];
         const all = [];
