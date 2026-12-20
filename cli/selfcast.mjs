@@ -36,7 +36,7 @@ if (cmd === 'setup') {
 } else {
     console.log(`
   selfcast setup            set up a station: on a server (SSH) or on this computer
-  selfcast update [server]  bring a station to this version: npx selfcast@latest update
+  selfcast update [server]  bring a station to this version (or: studio → Settings → Updates)
   selfcast studio [server]  open a server's studio through SSH, like: selfcast studio root@203.0.113.7
   selfcast start            run the station on this computer
 `);

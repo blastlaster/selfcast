@@ -37,12 +37,13 @@ Each session takes about an hour.
   - the listen address.
 - **2–3 songs** you're allowed to put in a YouTube video (your own, or
   free-to-use music).
-- **The SelfCast package file**, `selfcast-0.1.0.tgz`, until SelfCast is
-  published. Wherever the guide says `npx selfcast setup`, run this in the
-  folder where you saved the file:
+- Nothing to download in advance. The setup comes straight from GitHub with
+  one line in PowerShell, as the guide shows:
   ```
-  npx --package ./selfcast-0.1.0.tgz selfcast setup
+  npx https://github.com/blastlaster/selfcast/archive/refs/tags/v0.1.0.tar.gz setup
   ```
+  New versions show up later in the studio under **Settings → Updates**, with
+  an **Update** button. You don't need to set up again.
 
 ## Recording settings (OBS)
 
